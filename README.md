@@ -1,73 +1,40 @@
-# NECRONISCOOL (NIC)
+# NIC (NECRONISCOOL)
 
-Client-side Fabric mod for **Minecraft 26.3**. NIC brings Ravengard tools, Kuudra session tracking, and a customizable HUD into one menu.
+NIC is a client-side Fabric mod for Minecraft 26.3. I use it mostly for Ravengard, but there's also a Kuudra tracker, a HUD editor, and a 40-line sprint game for when the party says "one minute."
 
-**Open `/nic` in-game.** Press **Ctrl + F** to find a setting, or use **`/nic hud`** to move and resize HUD elements.
+Type **`/nic`** to open the menu. If you know what a setting does but can't remember where I put it, press **Ctrl + F**. You can bind a key to open the menu under **Controls**.
 
-## Install
+## Getting started
 
-1. Use Minecraft **26.3**, Java **25 or newer**, Fabric Loader **0.19.5 or newer**, and Fabric API **0.167.0 or newer** for 26.3.
-2. Place the packaged NIC JAR in the instance's `mods` folder. Keep only one active NIC or Snowrain Plus version. Both use the mod ID `snowrainplus`.
-3. Install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) for Ravengard detection, crown prices, and loot automation.
-4. Launch Minecraft, join a world, and run `/nic`. Set your preferred menu key under **Controls**.
+You'll need Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.167.0+ for Minecraft 26.3. Drop the NIC 4.3.4 JAR into your instance's `mods` folder. If you have an older copy of NIC or Snowrain Plus, remove it first. They share the same mod ID.
 
-This repository contains source for **NIC 4.3.4**. GitHub's **Download ZIP** gives you the source files. Minecraft needs the packaged JAR.
+For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) too. NIC uses it to tell when you're in a match and how much an item is worth. If the loot toggles won't turn on, check that it's installed in the same instance.
 
-## Find a feature
+## Ravengard
 
-| Menu | What you can do |
-| --- | --- |
-| Ravengard → ESP | Choose which players, corpses, chests, floor items, and portals to highlight. Adjust colors, ranges, and markers. |
-| Ravengard → Chests & Loot | Set crown and rarity filters, manage opened containers, and choose Smart Loot or Auto Loot. Only one loot mode can run at a time. |
-| Ravengard → Alerts | Set health warnings and rare pickup sounds, titles, and thresholds. |
-| Ravengard → Roster, Combat & Map | Customize the player list, wand casting, healing, shield blocking, and map markers. |
-| Kuudra → Death Tracker | Review runs, restarts, and failures. Enable party replies for `!deathcount`. |
-| Kuudra → Waypoints | Highlight blocks and manage saved positions. |
-| HUD & Style | Arrange widgets, show FPS, ping, estimated server TPS, and session time, or change the theme. |
-| Controls, Commands & Chat | Bind shortcuts, assign chat messages to keys, and enable right-click copying. |
-| KastSize & Zoom | Adjust the aspect ratio and camera zoom. |
+The two tabs that are easy to mix up are **Loot** and **Chests**. Pick how you want to loot under **Loot**, then set your price and rarity filters under **Chests**.
 
-Check the server's rules before using highlighting or automated actions.
+- **Smart Loot** takes one stack per click. If you bind it to left-click, use Ctrl + left-click for a normal click.
+- **Auto Loot** keeps going until it runs out of eligible items. Hold Ctrl to pause it. Turning either mode on switches the other off.
 
-## Command reference
+For example, if you want everything worth at least 10 crowns plus every rare item, set **Minimum crowns** to 10 and **Rarity override** to Rare. The price is per item. Crafting materials have their own settings under **Loot**.
 
-| Command | Action |
-| --- | --- |
-| `/nic` or `/snow` | Open settings |
-| `/nic hud` | Edit the HUD layout |
-| `/ravenhud` | Jump to roster settings |
-| `/kdeaths` | Show the current Kuudra session report locally |
-| `/kdeaths reset` | Clear the session totals immediately |
-| `/nkw list` | List waypoint names, IDs, and coordinates |
-| `/nkw add [name]` | Mark the targeted block |
-| `/nkw here [name]` | Mark the block under your feet |
-| `/nkw edit [id]` or `/nkw delete [id]` | Open the editor or deletion prompt for a waypoint |
-| `/nkw preview` | Toggle waypoint previews outside Kuudra |
-| `/tetris` | Play the built-in Flux Sprint minigame |
+You can change highlight colors and ranges under **ESP**, set health and pickup warnings under **Alerts**, and adjust the roster with `/ravenhud`. The wand, healing, and shield settings are under **Combat**. Check your server's rules before using automation or highlights.
 
-**Example:** Stand on a block you want to remember and run `/nkw here Supply drop`. Use `/nkw list` to find its ID, then `/nkw edit 1` if its ID is 1.
+## Kuudra
 
-**Party chat:** When **Party !deathcount** is enabled, sending `!deathcount` in Hypixel party chat triggers a party reply. Use `/kdeaths` for a private report.
+**Death Tracker** counts starts, restarts, and failed runs. Use `/kdeaths` to see the session report yourself. If you want the party to be able to ask for it, turn on **Party !deathcount**. Anyone in party chat can then type `!deathcount` to get a reply. Run `/kdeaths reset` to clear the session.
 
-## Flux Sprint
+For **Waypoints**, look at a block and type `/nkw add Supply drop`, or use `/nkw here Supply drop` to mark the block under your feet. Run `/nkw list` to find its ID, then use `/nkw edit 1` or `/nkw delete 1` for waypoint 1. You can check your markers outside Kuudra with `/nkw preview`.
 
-Clear 40 lines as fast as you can. Open **HUD → Flux handling** for movement timing, soft drop speed, and rotation buffering. Adjust **Flux volume** separately.
+## A few shortcuts
 
-| Keys | Action |
-| --- | --- |
-| Left / Right / Down | Move or soft drop |
-| Z / X or Up | Rotate |
-| Space | Hard drop |
-| C or Left Shift | Hold |
-| P / R / M | Pause, restart, or mute |
-| Esc | Return |
+- `/nic hud` opens the layout editor. Drag widgets where you want them or turn on grid snapping.
+- `/snow` opens the same menu as `/nic`. The old name stuck around in the config file too. Your settings are in `config/snowrainplus.properties`.
+- `/tetris` starts Flux Sprint. Clear 40 lines as fast as you can. Use the arrow keys to move, Z and X to rotate, Space to drop, and C to hold. You can tune movement and volume under **HUD**.
 
-## Source and configuration
+## About this repo
 
-- [src/](src/) contains the client, settings screens, renderers, and game logic.
-- [snow/fabric.mod.json](snow/fabric.mod.json) declares the entry point, dependencies, and bundled mods.
-- [snow/snowrain.mixins.json](snow/snowrain.mixins.json) lists the mixins.
-- [snow/assets/](snow/assets/) contains the sound resources.
-- Main preferences live in `config/snowrainplus.properties` inside each Minecraft instance.
+This is the source for NIC 4.3.4. GitHub's **Download ZIP** gives you the code, so putting that ZIP in `mods` won't work.
 
-The packaged mod includes KastSize and Target Health. This source snapshot excludes their nested JARs, compiled builds, private settings, and logs. A fresh clone needs the matching dependencies and a local build setup to reproduce the packaged mod.
+Start with [Client.java](src/Client.java) for registration and [Menu.java](src/Menu.java) for settings. The [Fabric manifest](snow/fabric.mod.json) lists the dependencies. The packaged mod bundles KastSize and Target Health, but their JARs and the local build setup aren't included here.
