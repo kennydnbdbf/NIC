@@ -11,6 +11,7 @@
 !/HealTest.java
 !/WandTest.java
 !/Check430.java
+!/targethealth/
 *.class
 *.jar
 *.zip
