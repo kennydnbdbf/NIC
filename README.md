@@ -1,6 +1,6 @@
 # NIC (NECRONISCOOL)
 
-**[Download NIC 4.3.4 (.jar)](https://github.com/kennydnbdbf/NIC/releases/download/v4.3.4/NECRONISCOOL-NIC-4.3.4-mc26.3.jar)** · Minecraft 26.3 · Fabric
+**[Download the latest NIC JAR](https://github.com/kennydnbdbf/NIC/releases/latest/download/NIC.jar)** · Minecraft 26.3 · Fabric
 
 NIC is a client-side Fabric mod for Minecraft 26.3. I use it for Ravengard and to play 40-line sprint from tetris.
 
@@ -8,7 +8,7 @@ Type **`/nic`** to open the menu. Search is in the top right corner (**Ctrl + F*
 
 ## Getting started
 
-You'll need Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.167.0+ for Minecraft 26.3. Drop the NIC 4.3.4 JAR into your instance's `mods` folder. If you have an older copy of NIC or Snowrain Plus, remove it first. They share the same mod ID.
+You'll need Java 25+, Fabric Loader 0.20.1+, and Fabric API 0.167.0+ for Minecraft 26.3. Drop the downloaded NIC JAR into your instance's `mods` folder. If you have an older copy of NIC or Snowrain Plus, remove it first. They share the same mod ID.
 
 For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) too. NIC uses it to tell when you're in a match and how much an item is worth. If the loot toggles won't turn on, check that it's installed in the same instance.
 
@@ -37,4 +37,10 @@ For **Waypoints**, look at a block and type `/nkw add Supply drop`, or use `/nkw
 
 This is the source for NIC 4.5.0. GitHub's **Download ZIP** gives you the code, so putting that ZIP in `mods` won't work.
 
-Start with [Client.java](src/Client.java) for registration and [Menu.java](src/Menu.java) for settings. The [Fabric manifest](snow/fabric.mod.json) lists the dependencies. [targethealth](targethealth) is the source of what NIC adds inside its bundled Target Health mod: maps, boss markers, mob ESP, player gear, the combat helpers and more. Target Health's own classes, KastSize and the local build setup aren't included here.
+Start with [Client.java](src/Client.java) for registration and [Menu.java](src/Menu.java) for settings. The [Fabric manifest](snow/fabric.mod.json) lists the dependencies. [targethealth](targethealth) is the source of what NIC adds inside its bundled Target Health mod: maps, boss markers, mob ESP, player gear, the combat helpers and more. The build gets KastSize, the original Target Health classes, and two binary-only mixins from the pinned 4.3.4 release. Keep that release available. RavenUtils signatures under ci/compile-only are for compilation only.
+
+## Builds
+
+Every successful branch push or pull request has a JAR in [Actions](https://github.com/kennydnbdbf/NIC/actions/workflows/build.yml). Each successful main build also publishes a separate [release](https://github.com/kennydnbdbf/NIC/releases), even if the version hasn't changed. Use the download link at the top for the newest one.
+
+To build locally, put JDK 25 and Python 3.10+ on your PATH and run `python ci/build.py` from the repo root. It checks dependency hashes against `ci/deps.json` and writes the JAR to `dist/`.

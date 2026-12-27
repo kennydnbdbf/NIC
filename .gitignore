@@ -20,3 +20,8 @@
 *.key
 *.pem
 .env*
+!/README.md
+!/.github/
+!/ci/
+__pycache__/
+*.pyc
