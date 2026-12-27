@@ -1,5 +1,7 @@
 # NIC (NECRONISCOOL)
 
+**[Download NIC 4.3.4 (.jar)](https://github.com/kennydnbdbf/NIC/releases/download/v4.3.4/NECRONISCOOL-NIC-4.3.4-mc26.3.jar)** · Minecraft 26.3 · Fabric
+
 NIC is a client-side Fabric mod for Minecraft 26.3. I use it for Ravengard and to play 40-line sprint from tetris.
 
 Type **`/nic`** to open the menu. To search a freature press **Ctrl + F**. You can bind a key to open the menu under **Controls**.
