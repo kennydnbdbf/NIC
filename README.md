@@ -1,8 +1,8 @@
 # NIC (NECRONISCOOL)
 
-NIC is a client-side Fabric mod for Minecraft 26.3. I use it mostly for Ravengard, but there's also a Kuudra tracker, a HUD editor, and a 40-line sprint game for when the party says "one minute."
+NIC is a client-side Fabric mod for Minecraft 26.3. I use it for Ravengard and to play 40-line sprint from tetris.
 
-Type **`/nic`** to open the menu. If you know what a setting does but can't remember where I put it, press **Ctrl + F**. You can bind a key to open the menu under **Controls**.
+Type **`/nic`** to open the menu. To search a freature press **Ctrl + F**. You can bind a key to open the menu under **Controls**.
 
 ## Getting started
 
@@ -12,14 +12,8 @@ For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) 
 
 ## Ravengard
 
-The two tabs that are easy to mix up are **Loot** and **Chests**. Pick how you want to loot under **Loot**, then set your price and rarity filters under **Chests**.
-
 - **Smart Loot** takes one stack per click. If you bind it to left-click, use Ctrl + left-click for a normal click.
 - **Auto Loot** keeps going until it runs out of eligible items. Hold Ctrl to pause it. Turning either mode on switches the other off.
-
-For example, if you want everything worth at least 10 crowns plus every rare item, set **Minimum crowns** to 10 and **Rarity override** to Rare. The price is per item. Crafting materials have their own settings under **Loot**.
-
-You can change highlight colors and ranges under **ESP**, set health and pickup warnings under **Alerts**, and adjust the roster with `/ravenhud`. The wand, healing, and shield settings are under **Combat**. Check your server's rules before using automation or highlights.
 
 ## Kuudra
 
