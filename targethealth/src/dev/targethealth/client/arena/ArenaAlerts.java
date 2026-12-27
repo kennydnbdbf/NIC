@@ -130,7 +130,7 @@ private static Path offFile() {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (!enabled || Extras.off(Extras.killArena) || !watch.inArena() || mc.player == null) return;
+        if (!enabled || !Extras.arenaPanel || Extras.hidden(Extras.killArena) || !watch.inArena() || mc.player == null) return;
         List<String> risks = watch.outsideRisk(ticks);
         List<String> lines = new ArrayList<>();
         lines.add(risks.isEmpty() ? "Outside risk: nobody seen" : "Outside risk (last seen):");
@@ -155,9 +155,11 @@ private static Path offFile() {
         if (mc.player == null) return;
         for (ArenaWatch.Alert a : alerts) {
             LOGGER.info("Arena alert: {} - {}", a.title(), a.detail());
-            mc.gui.hud.setTimes(3, 50, 10);
-            mc.gui.hud.setSubtitle(Component.literal(a.detail()));
-            mc.gui.hud.setTitle(Component.literal(a.title()).withColor(RED));
+            if (Extras.graphics && Extras.arenaTitle) {
+                mc.gui.hud.setTimes(3, 50, 10);
+                mc.gui.hud.setSubtitle(Component.literal(a.detail()));
+                mc.gui.hud.setTitle(Component.literal(a.title()).withColor(RED));
+            }
             mc.player.sendSystemMessage(Component.literal("[Arena] " + a.title() + ": " + a.detail()).withColor(RED));
         }
         mc.player.playSound(SoundEvents.BELL_BLOCK, 1, 1);

@@ -175,7 +175,7 @@ public final class BowAim implements ClientModInitializer, HudElement {
     }
 
     private static boolean active(Minecraft mc) {
-        return Extras.bowAim && !Extras.off(Extras.killTracers) && mc.level != null && mc.player != null && NicExtras.inRavengard();
+        return Extras.bowAim && !Extras.hidden(Extras.killTracers) && mc.level != null && mc.player != null && NicExtras.inRavengard();
     }
 
     private void tick(Minecraft mc) {
@@ -307,9 +307,10 @@ public final class BowAim implements ClientModInitializer, HudElement {
             Vec3 at = i > shot.last ? shot.end : path[i];
             flown += path[i - 1].distanceTo(at);
             Vec3 to = at.add(hand.scale(Math.max(0, 1 - flown / 12)));
-            line(g, mc, from, to, flown, color);
+            if (Extras.bowLine) line(g, mc, from, to, flown, color);
             from = to;
         }
+        if (!Extras.bowLanding) return;
         String far = Math.round(start.distanceTo(shot.end)) + "m";
         switch (shot.verdict) {
             case HIT, MAYBE -> WorldMarker.draw(g, shot.end, "✖", color, shot.verdict + " " + shot.target.name, far);

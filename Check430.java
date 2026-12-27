@@ -136,9 +136,8 @@ public class Check430 {
   dagger.setCount(4);Pickup.add(dagger);check(Pickup.finish(ItemStack.EMPTY,true,2000000000L));
   Pickup.add(ring);Pickup.add(dagger);check(!Pickup.finish(ItemStack.EMPTY,true,4000000000L));
   System.out.println("PICKUP PASS");
-  for(int n:new int[]{0,10,16,32,64,127,128}){
-   var p=new java.util.Properties();p.setProperty("range",""+n);check(Prefs.distance(p,"range",64)==n);
-  }
+  var ranges=new java.util.Properties();ranges.setProperty("range","0");ranges.setProperty("lootRange","64");
+  check(Prefs.off(ranges,"range")&&!Prefs.off(ranges,"lootRange")&&!Prefs.off(ranges,"corpseRange")&&Prefs.range==128);
   check(!Loot.containerTitle("Shop",true,6)&&!Loot.containerTitle("Corpse",true,3));
   check(Loot.containerTitle("Alice's Body",true,6)&&Loot.containerTitle("Chest",false,3));
   Opened.clear();Opened.scope="example|world|";

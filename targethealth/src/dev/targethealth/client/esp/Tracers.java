@@ -50,7 +50,7 @@ public final class Tracers implements ClientModInitializer, HudElement {
             ticks = 0;
         }
         if (ticks++ % 2 != 0) return;
-        if (!active(mc) || Extras.off(Extras.killEsp)) {
+        if (!active(mc) || Extras.hidden(Extras.killEsp)) {
             targets = List.of();
             return;
         }
@@ -75,7 +75,7 @@ public final class Tracers implements ClientModInitializer, HudElement {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != level || !active(mc) || Extras.off(Extras.killEsp)) return;
+        if (mc.level != level || !active(mc) || Extras.hidden(Extras.killEsp)) return;
         float partialTick = delta.getGameTimeDeltaPartialTick(true);
         for (Target t : targets) {
             Vec3 sum = Vec3.ZERO;
@@ -106,12 +106,12 @@ public final class Tracers implements ClientModInitializer, HudElement {
     }
 
     private static boolean active(Minecraft mc) {
-        return !Extras.off(Extras.killTracers) && !mc.gui.hud.isHidden() && mc.level != null && mc.player != null
+        return !Extras.hidden(Extras.killTracers) && !mc.gui.hud.isHidden() && mc.level != null && mc.player != null
                 && NicExtras.inRavengard();
     }
 
     private static void draw(GuiGraphicsExtractor g, Minecraft mc, Vec3 pos, int argb) {
-        double range = Extras.tracerRange;
+        double range = 128;
         if (mc.player.position().distanceToSqr(pos) > range * range) return;
         Camera camera = mc.gameRenderer.mainCamera();
         Vec3 to = pos.subtract(camera.position());

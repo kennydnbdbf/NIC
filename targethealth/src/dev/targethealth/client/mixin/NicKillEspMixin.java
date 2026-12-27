@@ -13,6 +13,6 @@ import snowrain.ui.Targets;
 abstract class NicKillEspMixin {
     @Inject(method = "color", at = @At("HEAD"), cancellable = true)
     private static void nicx$killEsp(Entity e, CallbackInfoReturnable<Integer> cir) {
-        if (Extras.off(Extras.killEsp)) cir.setReturnValue(0);
+        if (Extras.hidden(Extras.killEsp)) cir.setReturnValue(0);
     }
 }

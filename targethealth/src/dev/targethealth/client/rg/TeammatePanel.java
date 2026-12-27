@@ -425,7 +425,7 @@ public final class TeammatePanel {
     }
 
     public static boolean isShown() {
-        return Extras.teammatePanel && !teammates.isEmpty();
+        return Extras.graphics && Extras.teammatePanel && !teammates.isEmpty();
     }
 
     /** Ravengard's bars are the last characters of their line, so nothing else moves without them. */

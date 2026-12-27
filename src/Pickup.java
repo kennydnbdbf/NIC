@@ -73,7 +73,7 @@ final class Pickup {
   var slots=player.inventoryMenu.slots;
   for(int i=1;i<slots.size();i++)add(slots.get(i).getItem());
   if(!finish(player.containerMenu.getCarried(),time>=ready,time))return;
-  if(show)mc.gui.hud.setTitle(Component.literal(title).withColor(Palette.PICKUP.rgb&0xffffff));
+  if(show&&dev.targethealth.client.Extras.graphics)mc.gui.hud.setTitle(Component.literal(title).withColor(Palette.PICKUP.rgb&0xffffff));
   if(sound&&volume>0)player.playSound(switch(tone){
    case 1->SoundEvents.ANVIL_LAND;case 2->SoundEvents.EXPERIENCE_ORB_PICKUP;default->SoundEvents.BELL_BLOCK;
   },volume/100f,1f);

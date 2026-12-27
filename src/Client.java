@@ -22,6 +22,7 @@ public final class Client implements ClientModInitializer {
    .then(ClientCommands.literal("hud").executes(ctx->{request=true;editor=true;return 1;}))));
   HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,Identifier.fromNamespaceAndPath("snowrainplus","stats"),(g,t)->{
    Minecraft m=Minecraft.getInstance();
+   if(!dev.targethealth.client.Extras.graphics)return;
 
    Roster.draw(m,g);FloorMarkers.draw(m,g,t.getGameTimeDeltaPartialTick(false));
    nic.kuudra.WaypointDraw.draw(m,g);

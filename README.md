@@ -4,7 +4,7 @@
 
 NIC is a client-side Fabric mod for Minecraft 26.3. I use it for Ravengard and to play 40-line sprint from tetris.
 
-Type **`/nic`** to open the menu. To search a freature press **Ctrl + F**. You can bind a key to open the menu under **Controls**.
+Type **`/nic`** to open the menu. Search is in the top right corner (**Ctrl + F**). The picture in the middle shows what your settings look like in game; click something in it to jump to its setting. Every drawing can be turned off on the **Graphics** page. You can bind a key to open the menu under **Keys**.
 
 ## Getting started
 
@@ -16,7 +16,10 @@ For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) 
 
 - **Smart Loot** takes one stack per click. If you bind it to left-click, use Ctrl + left-click for a normal click.
 - **Auto Loot** keeps going until it runs out of eligible items. Hold Ctrl to pause it. Turning either mode on switches the other off.
-- **Player gear** shows what other players wear above their heads, also through walls, as far as **Player range** on the ESP page. The icon next to the health bar is their class. The bar is grey, green, blue or purple, whichever rarity most of their gear has. Helmets are cosmetic and don't count.
+- **Player gear** shows what other players wear above their heads, also through walls. The icon next to the health bar is their class. The bar is grey, green, blue or purple, whichever rarity most of their gear has. Helmets are cosmetic and don't count.
+- **Full blue nearby** warns you when an enemy close by wears a chestplate, leggings and boots that are all rare or better.
+- **Material finder** shows which items salvage into the crafting materials you pick. **Ask party** sends the request to party chat, and so does `/needmat 5 Steel Ingot`. Anyone in the party with NIC sees how many they have.
+- **NIC salvage menu** replaces the server's salvaging screen. Salvaging takes two clicks, and **Normal view** brings the server's screen back. You can turn it off on the **Salvage** page.
 
 ## Kuudra
 
@@ -28,10 +31,10 @@ For **Waypoints**, look at a block and type `/nkw add Supply drop`, or use `/nkw
 
 - `/nic hud` opens the layout editor. Drag widgets where you want them or turn on grid snapping.
 - `/snow` opens the same menu as `/nic`. The old name stuck around in the config file too. Your settings are in `config/snowrainplus.properties`.
-- `/tetris` starts Flux Sprint. Clear 40 lines as fast as you can. Use the arrow keys to move, Z and X to rotate, Space to drop, and C to hold. You can tune movement and volume under **HUD**.
+- `/tetris` starts Snowtris. Clear 40 lines as fast as you can. Use the arrow keys to move, Z and X to rotate, Space to drop, and C to hold. You can tune movement and volume under **Snowtris**.
 
 ## About this repo
 
-This is the source for NIC 4.4.0. GitHub's **Download ZIP** gives you the code, so putting that ZIP in `mods` won't work.
+This is the source for NIC 4.5.0. GitHub's **Download ZIP** gives you the code, so putting that ZIP in `mods` won't work.
 
 Start with [Client.java](src/Client.java) for registration and [Menu.java](src/Menu.java) for settings. The [Fabric manifest](snow/fabric.mod.json) lists the dependencies. [targethealth](targethealth) is the source of what NIC adds inside its bundled Target Health mod: maps, boss markers, mob ESP, player gear, the combat helpers and more. Target Health's own classes, KastSize and the local build setup aren't included here.

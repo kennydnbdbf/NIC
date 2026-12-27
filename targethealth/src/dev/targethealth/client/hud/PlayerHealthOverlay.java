@@ -42,7 +42,7 @@ public final class PlayerHealthOverlay implements ClientModInitializer, HudEleme
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer self = mc.player;
         HudConfig config = TargetHealthFeature.config();
-        boolean hp = Extras.playerHp && !Extras.off(Extras.killHp), esp = Extras.playerGear && !Extras.off(Extras.killEsp);
+        boolean hp = Extras.playerHp && !Extras.hidden(Extras.killHp), esp = Extras.playerGear && !Extras.hidden(Extras.killEsp);
         if (!hp && !esp || self == null || mc.level == null
                 || !dev.targethealth.client.boss.BossMarkers.inDungeon()) return;
 
@@ -93,14 +93,16 @@ public final class PlayerHealthOverlay implements ClientModInitializer, HudEleme
         g.pose().translate(x, y);
         g.pose().scale(scale, scale);
         if (hp) {
+            if (Extras.hpBar) {
             g.fill(-HALF_WIDTH - 1, -6, HALF_WIDTH + 1, 0, 0xFF000000 | config.frameColor);
             g.fill(-HALF_WIDTH, -5, HALF_WIDTH, -1, 0xFF000000 | config.emptyColor);
-            g.fill(-HALF_WIDTH, -5, -HALF_WIDTH + Math.round(2 * HALF_WIDTH * fraction), -1, gear == null ? color : PlayerGear.color(gear.most()));
-            g.text(mc.font, text, -mc.font.width(text) / 2, -16, color, true);
+            g.fill(-HALF_WIDTH, -5, -HALF_WIDTH + Math.round(2 * HALF_WIDTH * fraction), -1, gear == null || !Extras.gearColor ? color : PlayerGear.color(gear.most()));
+            }
+            if (Extras.hpText) g.text(mc.font, text, -mc.font.width(text) / 2, -16, color, true);
         }
         if (gear != null) {
-            gear.drawItems(g, -20);
-            gear.drawClass(g, -HALF_WIDTH - 2, -7);
+            if (Extras.gearItems) gear.drawItems(g, -20);
+            if (Extras.gearClass) gear.drawClass(g, -HALF_WIDTH - 2, -7);
         }
         if (name != null) g.text(mc.font, name, -mc.font.width(name) / 2, -26, 0xFFFFFFFF, true);
         g.pose().popMatrix();

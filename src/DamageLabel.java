@@ -7,6 +7,8 @@ import dev.targethealth.client.config.HudConfig;
 import dev.targethealth.client.core.TargetSnapshot;
 @Mixin(value=dev.targethealth.client.hud.TargetHealthHud.class,remap=false)
 abstract class DamageLabel {
+ @Inject(method="extractRenderState",at=@At("HEAD"),cancellable=true)
+ private void nicHide(GuiGraphicsExtractor g,net.minecraft.client.DeltaTracker delta,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){if(!dev.targethealth.client.Extras.graphics)ci.cancel();}
  @Inject(method="drawOnScreen",at=@At("RETURN"))
  private static void nicLabel(GuiGraphicsExtractor g,Font f,HudConfig cfg,TargetSnapshot t,float fade,CallbackInfoReturnable<int[]> ci){
   if(t==null||net.minecraft.client.Minecraft.getInstance().gui.screen()!=null)return;

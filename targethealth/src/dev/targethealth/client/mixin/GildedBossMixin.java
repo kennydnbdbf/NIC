@@ -25,7 +25,7 @@ abstract class GildedBossMixin {
     @Inject(method = "extractBar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/world/BossEvent;)V",
             at = @At("HEAD"), cancellable = true)
     private void nicx$gilded(GuiGraphicsExtractor g, int x, int y, BossEvent boss, CallbackInfo ci) {
-        if (!Extras.gildedBoss || boss.getColor() != BossEvent.BossBarColor.RED || !NicExtras.inRavengard()) return;
+        if (!Extras.graphics || !Extras.gildedBoss || boss.getColor() != BossEvent.BossBarColor.RED || !NicExtras.inRavengard()) return;
         ci.cancel();
         int width = GildedBar.serverWidth(g.guiWidth());
         GildedBar.paint(new GildedBar.Canvas() {

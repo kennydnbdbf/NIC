@@ -120,13 +120,13 @@ public final class CustomMap {
 
     /** Whether to use this instead of Ravengard's minimap. */
     public static boolean isOn() {
-        return Extras.customMap && isLoaded();
+        return Extras.graphics && Extras.customMap && isLoaded();
     }
 
     /** While the player list key is held: your route and doors on top of Ravengard's own map. */
     public static void drawTab(GuiGraphicsExtractor graphics, float partialTick) {
         Minecraft client = Minecraft.getInstance();
-        if (client.options.keyPlayerList.isDown() && !(client.gui.screen() instanceof MapScreen) && isLoaded()) {
+        if (client.options.keyPlayerList.isDown() && !(client.gui.screen() instanceof MapScreen) && isLoaded() && Extras.graphics) {
             drawRouteOnRavengardsMap(graphics);
         }
     }
@@ -279,30 +279,30 @@ public final class CustomMap {
         graphics.pose().translate((float) -view.x(), (float) -view.z());
         picture(graphics, MapTextures.PICTURE, map.shiftX - MAP_PIXELS / 2, map.shiftZ - MAP_PIXELS / 2, MAP_PIXELS, MAP_PIXELS, WHITE);
         graphics.nextStratum();
-        drawZone(graphics, 1 / Math.max(view.scale(), 1));
+        if (Extras.mapZone) drawZone(graphics, 1 / Math.max(view.scale(), 1));
         graphics.nextStratum();
         // After the zone, so that its red isn't on top
         if (overlay != null) {
             picture(graphics, overlay, map.shiftX - MAP_PIXELS / 2, map.shiftZ - MAP_PIXELS / 2, MAP_PIXELS, MAP_PIXELS, WHITE);
         }
         graphics.nextStratum();
-        if (guide != null && !full) {
+        if (Extras.mapZone && guide != null && !full) {
             dashes(graphics, view.x(), view.z(), guide);
         }
         graphics.pose().popMatrix();
         graphics.nextStratum();
 
-        for (Marker portal : bluePortals) {
+        if (Extras.mapPortals) for (Marker portal : bluePortals) {
             icon(graphics, view, MapTextures.BLUE_PORTAL, portal.worldX(), portal.worldZ(), MapTextures.PORTAL_SIZE);
         }
-        for (Marker portal : redPortals) {
+        if (Extras.mapPortals) for (Marker portal : redPortals) {
             icon(graphics, view, MapTextures.RED_PORTAL, portal.worldX(), portal.worldZ(), MapTextures.PORTAL_SIZE);
         }
         graphics.nextStratum();
         PortalLabels.draw(graphics, view, full);
         List<Marker> shown = shownDeaths();
         boolean circles = full && Extras.deathPings && !shown.isEmpty();
-        for (Marker death : shown) {
+        if (Extras.mapDeaths) for (Marker death : shown) {
             icon(graphics, view, MapTextures.DEATH, death.worldX(), death.worldZ(), MapTextures.DEATH_SIZE);
             if (circles) {
                 circle(graphics, view, death.worldX(), death.worldZ());
@@ -310,7 +310,7 @@ public final class CustomMap {
         }
         graphics.nextStratum();
         BossMarkers.drawOn(graphics, view, full);
-        drawTeammates(graphics, view, you, partialTick);
+        if (Extras.mapTeammates) drawTeammates(graphics, view, you, partialTick);
         if (you != null) {
             Vec3 place = you.getPosition(partialTick);
             if (circles) {

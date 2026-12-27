@@ -26,17 +26,17 @@ final class Handling {
  static String frames(int n){return (n%10==0?""+n/10:""+n/10f)+"F";}
  static String ms(int n){return Math.round(n*5/3f)+" ms";}
  static void rows(Menu m){
-  m.group(2,"Flux handling","Flux handling","Adjust movement and buffering",null,null,()->{
-   m.add(2,"ARR","Repeat interval • "+ms(arr)+".  Zero slides to the wall.",frames(arr),()->{});
-   m.add(2,"DAS","Repeat delay • "+ms(das)+".  Hold left or right to repeat.",frames(das),()->{});
-   m.add(2,"DCD","Cut delay • "+ms(dcd)+".  Pause charged movement on spawn or rotation.",frames(dcd),()->{});
-   m.add(2,"SDF","Soft drop speed.  Max drops to the floor without locking.",sdf==41?"Instant":sdf+"x",()->{});
-   m.add(2,"Prevent accidental hard drops","100 ms guard after auto-lock.  Manual drops stay fast.",protect,()->protect=!protect);
-   m.add(2,"Cancel DAS on direction change","Restart the repeat delay when reversing.",cancel,()->cancel=!cancel);
-   m.add(2,"Prefer soft drop over movement","Resolve downward movement first when both are due.",priority,()->priority=!priority);
-   m.add(2,"Rotation buffering (IRS)","Buffer turns on spawn.  Hold uses held keys. Tap queues turns for the first frame.",new String[]{"Off","Hold","Tap"}[irs],()->irs=(irs+1)%3);
-   m.add(2,"Reset handling","Restore handling defaults only.","Reset",Handling::reset);
-   m.add(2,"Test handling","Play a sprint with these settings.","Test",()->net.minecraft.client.Minecraft.getInstance().gui.setScreen(new Flux(m)));
+  m.group(21,"Snowtris handling","Snowtris handling","Adjust movement and buffering",null,null,()->{
+   m.add(21,"ARR","Repeat interval • "+ms(arr)+".  Zero slides to the wall.",frames(arr),()->{});
+   m.add(21,"DAS","Repeat delay • "+ms(das)+".  Hold left or right to repeat.",frames(das),()->{});
+   m.add(21,"DCD","Cut delay • "+ms(dcd)+".  Pause charged movement on spawn or rotation.",frames(dcd),()->{});
+   m.add(21,"SDF","Soft drop speed.  Max drops to the floor without locking.",sdf==41?"Instant":sdf+"x",()->{});
+   m.add(21,"Prevent accidental hard drops","100 ms guard after auto-lock.  Manual drops stay fast.",protect,()->protect=!protect);
+   m.add(21,"Cancel DAS on direction change","Restart the repeat delay when reversing.",cancel,()->cancel=!cancel);
+   m.add(21,"Prefer soft drop over movement","Resolve downward movement first when both are due.",priority,()->priority=!priority);
+   m.add(21,"Rotation buffering (IRS)","Buffer turns on spawn.  Hold uses held keys. Tap queues turns for the first frame.",new String[]{"Off","Hold","Tap"}[irs],()->irs=(irs+1)%3);
+   m.add(21,"Reset handling","Restore handling defaults only.","Reset",Handling::reset);
+   m.add(21,"Test handling","Play a sprint with these settings.","Test",()->net.minecraft.client.Minecraft.getInstance().gui.setScreen(new Flux(m)));
   });
  }
 }
