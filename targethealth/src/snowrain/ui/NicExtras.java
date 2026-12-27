@@ -175,11 +175,11 @@ m.group(ALERTS, "Arena alerts", "Arena alerts", "Joins, ambush warning, outside 
                 click(m, () -> flip(() -> Extras.rosterClasses = !Extras.rosterClasses)));
     }
 
-    /** Every drawing NIC makes, in one place. The same switches as on the other pages, so search leaves these out. */
+    /** Every drawing NIC makes, in one place. Search includes the graphics section for each switch. */
     static void graphics(Menu m) {
         sw(m, GRAPHICS, "NIC graphics", "Off hides everything NIC draws while you play", "graphics");
-        sw(m, GRAPHICS, "Menu previews", "The picture in the middle of this menu", "previews");
-        if (m.flat()) return;
+        sw(m, GRAPHICS, "Menu previews", "Allow the optional Preview panel in the header", "previews");
+
         m.group(GRAPHICS, "Outlines", "Outlines", "Glowing edges through walls", null, null, () -> {
             own(m, "Players", Prefs.enabled, () -> Prefs.enabled = !Prefs.enabled);
             own(m, "Corpses", Prefs.dead, () -> Prefs.dead = !Prefs.dead);

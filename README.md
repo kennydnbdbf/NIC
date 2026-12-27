@@ -4,7 +4,9 @@
 
 NIC is a client-side Fabric mod for Minecraft 26.3. I use it for Ravengard and to play 40-line sprint from tetris.
 
-Type **`/nic`** to open the menu. Search is in the top right corner (**Ctrl + F**). The picture in the middle shows what your settings look like in game; click something in it to jump to its setting. Every drawing can be turned off on the **Graphics** page. You can bind a key to open the menu under **Keys**.
+Type **`/nic`** to open the menu. Search is in the top right corner (**Ctrl + F**). Open **Preview** if you want to see a sample. Click an element in the preview to jump to its setting. Every drawing can be turned off on the **Graphics** page. You can bind a key to open the menu under **Keys**.
+
+Use **Style** to pick one of 24 palettes, or choose **Copy & edit** to start with a preset and change the accent, background, sidebar, and header colors. Switching presets keeps your custom palette.
 
 ## Getting started
 

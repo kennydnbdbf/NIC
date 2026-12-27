@@ -37,7 +37,7 @@ public final class Hd {
         new Theme(0xFF11231E, 0xFF0B1815, 0xFF0B1815, 0xFF1F3D34, 0xFF6BE6B0, 0xFF07231A, 0xFFEFFBF6, 0xFF9FC2B4, 0xFF19342B),
         new Theme(0xFF102A24, 0xFF0B1F1A, 0xFF0B1F1A, 0xFF24453C, 0xFFF2C46D, 0xFF1C1708, 0xFFF6F3E8, 0xFFA9C2B8, 0xFF18382F)};
 
-    public static Theme theme() { return THEMES[Math.floorMod(Prefs.theme, THEMES.length)]; }
+    public static Theme theme() { return Styles.current(); }
 
     /** An item to draw over the picture, in design units. */
     public record Icon(ItemStack stack, double x, double y, double size) { }
@@ -55,6 +55,10 @@ public final class Hd {
     private DynamicTexture texture;
     private Identifier id;
     private boolean changed;
+    private int[] abgr;
+    public void round(double x,double y,double w,double h,double r,int color) {
+        fill(new java.awt.geom.RoundRectangle2D.Double(x,y,w,h,r*2,r*2),color);
+    }
 
     private static Font load(String weight) {
         try (var in = Hd.class.getResourceAsStream("/assets/kastsize/fonts/Inter-" + weight + ".ttf")) {
@@ -148,9 +152,9 @@ public final class Hd {
             Graphics2D g = SCRATCH.createGraphics();
             g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            return g.getFontMetrics(font(100, bold));
+            try { return g.getFontMetrics(font(100, bold)); } finally { g.dispose(); }
         });
-        return m.getStringBounds(clean(s), SCRATCH.createGraphics()).getWidth() * size / 100;
+        return m.getFont().getStringBounds(clean(s), m.getFontRenderContext()).getWidth() * size / 100;
     }
 
     /** Cut to fit, with an ellipsis. */
@@ -182,7 +186,7 @@ public final class Hd {
         if (changed) {
             changed = false;
             int[] argb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-            int[] abgr = new int[argb.length];
+            if (abgr == null || abgr.length != argb.length) abgr = new int[argb.length];
             for (int i = 0; i < argb.length; i++) {
                 int c = argb[i];
                 abgr[i] = c & 0xFF00FF00 | (c & 0xFF) << 16 | c >> 16 & 0xFF;

@@ -12,15 +12,24 @@ import java.util.*;
 import nic.kuudra.Tracker;
 import static snowrain.ui.Prefs.*;
 
-/** The /nic menu: pages on the left, a live preview in the middle, settings on the right. Drawn with Hd at the window's own pixels. */
 public final class Menu extends Screen {
  record Section(String name,Runnable children){}
  record Row(int tab,String title,String hint,String value,Runnable run,Section header,boolean child,String location){}
  record Spot(String title,double x,double y,double w,double h){}
- static final int FINDER=22,SIDE=184,PIC=480,TOP=48;
- static final int[] order={0,17,16,10,9,FINDER,23,11,15,18,19,2,20,1,7,3,6,21,8,4};
- static final int[] headings={0,11,16};
- static final String[] headingNames={"Ravengard","Display","Other"};
+ static final int FINDER=22,SIDE=216,PIC=480,TOP=76;
+ static final int[] order={0,6,21,2,20,3,7,1,8,5,4};
+ static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={6,14};
+ static final String[] ravenNames={"ESP","Chests","Loot","Alerts","Roster","Combat","Map","Bars","Killswitch","Finder","Salvage"};
+ static final int[] headings={0,3,8};
+ static final String[] headingNames={"GAME MODES","DISPLAY","INPUT"};
+ int ravenPage,kuudraPage=6;
+ boolean previewOpen;
+ boolean previewAllowed(){return Extras.previews&&!flat()&&tab!=FINDER&&tab!=3&&tab!=14&&tab!=5;}
+ boolean previewing(){return previewOpen&&previewAllowed();}
+ int[] pages(){return in(raven,tab)?raven:in(kuudraTabs,tab)?kuudraTabs:null;}
+ static boolean in(int[] pages,int page){for(int i:pages)if(i==page)return true;return false;}
+ static String sideName(int id){return id==0?"Ravengard":id==6?"Kuudra":category(id);}
+ static int section(int id){return in(raven,id)?0:in(kuudraTabs,id)?6:id;}
  static final Set<String> INFO=Set.of("Runs","Runs restarted","Runs failed","Wand cooldown","Weapon speed","Shield status","Chest filter");
  final Set<String> expanded=new HashSet<>();
  boolean inSection;
@@ -33,13 +42,16 @@ public final class Menu extends Screen {
  int page(){return tab;}
  static String category(int id){
   return switch(id){
-   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case 6->"Kuudra";case 7->"Zoom";case 8->"Chat";case 9->"Chests";case 10->"Loot";
+   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case 6->"Death Tracker";case 14->"Waypoints";case 5->"Commands";case 7->"Zoom";case 8->"Chat";case 9->"Chests";case 10->"Loot";
    case 11->"Alerts";case 15->"Player list";case 16->"Combat";case 17->"Map";case 18->"Health bars";case 19->"Killswitch";case 20->"Graphics";case 21->"Snowtris";
    case FINDER->"Material finder";case 23->"Salvage";default->"";
   };
  }
  void navigate(int destination){
   if(!flat())positions[tab]=scroll;
+  if(in(raven,destination))ravenPage=destination;
+  if(in(kuudraTabs,destination))kuudraPage=destination;
+  scrollDragging=ratioDrag=false;sliding=null;
   tab=destination;
   if(search!=null)search.setValue("");
   query="";scroll=positions[tab];dirty=true;
@@ -51,7 +63,7 @@ public final class Menu extends Screen {
   navigate(result.tab);collect();
   double y=0;
   for(Row r:rows){
-   if(r.title.equals(result.title)){scroll=y-60;break;}
+   if(r.title.equals(result.title)&&(!r.child||r.location.equals(result.location))){scroll=y-60;break;}
    y+=height(r);
   }
   flash=result.title;flashUntil=System.nanoTime()+1_200_000_000L;clampScroll();
@@ -84,7 +96,7 @@ public final class Menu extends Screen {
   if(!flat()&&page()!=i)return;
   String category=category(i);
   String path=groupName.isEmpty()?category:category+" / "+groupName;
-  if(!flat()||matches(path+" "+t+" "+h+" "+v))
+  if(!flat()||matches((section(i)==0?"Ravengard ":section(i)==6?"Kuudra ":"")+path+" "+t+" "+h+" "+v))
    rows.add(new Row(i,t,h,String.valueOf(v),r,null,inSection,path));
  }
  void group(int page,String name,String label,String hint,Boolean value,Runnable toggle,Runnable children){
@@ -107,8 +119,8 @@ public final class Menu extends Screen {
   Section header=new Section(name,children);
   rows.add(new Row(page,label,hint,value==null?"":value.toString(),toggle,header,false,""));
   if(expanded.contains(name)){
-   inSection=true;
-   try{header.children.run();}finally{inSection=false;}
+   inSection=true;groupName=name;
+   try{header.children.run();}finally{inSection=false;groupName="";}
   }
  }
  boolean pageExpanded(){
@@ -124,7 +136,7 @@ public final class Menu extends Screen {
  }
  int listening,editing=-1;
  boolean dirty=true;
- static final String[] themes={"Orchid","Glacier","Iris","Mint","Christmas"};
+ static final String[] themes=Styles.names;
  EditBox search,editor;
  protected void init(){
   dirty=true;searching=false;editing=-1;
@@ -173,13 +185,13 @@ public final class Menu extends Screen {
  String notice="";
  void bind(int id,String name,String hint,int code){
   String key=id==3?KastSizeClient.menuKey().getTranslatedKeyMessage().getString():code==0?"Unbound":InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().getString();
-  add(id>=8?15:id==2?0:id==7?7:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":key,()->{listening=id;notice="";});
+  add(id>=8?15:id>=4&&id<=6?5:id==2?0:id==7?7:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":key,()->{listening=id;notice="";});
  }
  long confirmReset;
- int updates;
+ int updates,blink;
  @Override public void tick(){
   super.tick();
-  if(searching||editing>=0||!flash.isEmpty())paint=true;
+  if(!flash.isEmpty()||((searching||editing>=0)&&++blink%10==0))paint=true;
   if(System.nanoTime()>flashUntil)flash="";
   if((tab==11||tab==6||tab==16||flat())&&++updates%10==0)dirty=true;
  }
@@ -191,8 +203,8 @@ public final class Menu extends Screen {
   add(6,"Reset session","Clear run and death totals",confirmReset>System.nanoTime()?"Confirm reset":"Reset",()->{
    long now=System.nanoTime();if(confirmReset>now){Tracker.reset();confirmReset=0;}else confirmReset=now+3000000000L;
   });
-  add(6,"Waypoints","Highlight saved blocks in Kuudra",nic.kuudra.Waypoints.enabled(),nic.kuudra.Waypoints::toggle);
-  add(6,"Manage waypoints","Add, edit, delete or preview  /  "+nic.kuudra.Waypoints.size()+" saved","Open",()->nic.kuudra.Waypoints.manage(this));
+  add(14,"Waypoints","Highlight saved blocks in Kuudra",nic.kuudra.Waypoints.enabled(),nic.kuudra.Waypoints::toggle);
+  add(14,"Manage waypoints","Add, edit, delete or preview  /  "+nic.kuudra.Waypoints.size()+" saved","Open",()->nic.kuudra.Waypoints.manage(this));
  }
  void color(int page,Palette target){
   add(page,target.label+" color","Open color wheel or enter a hex code",target.hex(),()->target.open(this));
@@ -391,6 +403,7 @@ public final class Menu extends Screen {
  }
  void collect(){
   if(!dirty)return;
+  paint=true;
   dirty=false;rows.clear();
   var k=KastSize.getConfig();
   ravengard();
@@ -412,8 +425,7 @@ public final class Menu extends Screen {
   add(2,"Ping","Server-reported latency in ms",ping,()->ping=!ping);
   add(2,"Server TPS","Estimated from world time updates",tps,()->tps=!tps);
   add(2,"Restart timer","Start a new split","Reset",()->Client.start=System.nanoTime());
-  add(3,"Christmas","Pine, cranberry and warm gold",theme==4,()->theme=theme==4?0:4);
-  add(3,"Theme","Cycle palettes",themes[theme],()->theme=(theme+1)%themes.length);
+  Styles.rows(this);
   add(8,"Right-click to copy","Copy a whole message from open chat",copyChat,()->copyChat=!copyChat);
   add(8,"Copy confirmation","Show a brief message after copying",copyFeedback,()->copyFeedback=!copyFeedback);
   bind(1,"Open NIC","Always available with /nic",menuKey);
@@ -422,7 +434,7 @@ public final class Menu extends Screen {
    final int n=i;
    String value=ChatKeys.messages[i];
    String show=value.isBlank()?"Click to enter a command or message":value;
-   add(4,"Message "+(i+1),show,"Edit",()->edit(n));
+   add(5,"Message "+(i+1),show,"Edit",()->edit(n));
    bind(4+i,"Shortcut "+(i+1),"Sends message "+(i+1)+" in game",ChatKeys.keys[i]);
   }
   bind(7,"Hold to zoom","Press a key to assign it",Zoom.key);
@@ -430,19 +442,25 @@ public final class Menu extends Screen {
   add(7,"Scroll to adjust","Use the wheel while zoomed",Zoom.scroll,()->Zoom.scroll=!Zoom.scroll);
   add(7,"Smooth transition","Ease in and out of zoom",Zoom.smooth,()->Zoom.smooth=!Zoom.smooth);
   add(7,"Scale sensitivity","Reduce mouse movement as you zoom",Zoom.slow,()->Zoom.slow=!Zoom.slow);
-  if(tab==6||flat())kuudra();
+  if(tab==6||tab==14||flat())kuudra();
+  if(flat()&&matches("Ravengard Material finder crafting materials"))
+   add(22,"Material finder","Find salvage sources","Open",()->navigate(22));
   clampScroll();
  }
- double height(Row r){return slider(r.title)||r.title.equals("Aspect slider")?62:48;}
- double panelX(){return Extras.previews?SIDE+PIC:SIDE;}
+ double height(Row r){return grid(r)?240:tab==3&&!flat()?53:slider(r.title)||r.title.equals("Aspect slider")?87:70;}
+ double panelX(){return previewing()?SIDE+PIC:SIDE;}
  double panelW(){return Hd.W-panelX();}
- static final int LIST=TOP+56,LISTH=Hd.H-LIST;
- double total(){double sum=0;for(Row r:rows)sum+=height(r);return sum+12;}
+ static final int LIST=TOP+67,LISTH=Hd.H-LIST-12;
+ double total(){double sum=0;for(Row r:rows)sum+=height(r);return sum+4;}
  void clampScroll(){scroll=Math.clamp(scroll,0,Math.max(0,total()-LISTH));}
- static double sideY(int i){
-  double y=TOP+8;
-  for(int j=0;j<=i;j++)for(int h:headings)if(h==j)y+=24;
-  return y+i*28.2;
+ boolean grid(Row r){return !flat()&&r.tab==3&&r.title.equals("Theme");}
+ static double sideY(int i){return TOP+47+i*45+(i>=3?40:0)+(i>=8?40:0);}
+ static String subName(int[] pages,int i){return pages==raven?ravenNames[i]:category(pages[i]);}
+ static double tabWidth(int[] pages,int i){return Hd.width(subName(pages,i),16,true)+23;}
+ static double tabX(int[] pages,int i){
+  double x=SIDE+17;
+  for(int k=0;k<i;k++)x+=tabWidth(pages,k)+2;
+  return x;
  }
  boolean hit(double x,double y,double w,double h){return mx>=x&&my>=y&&mx<x+w&&my<y+h;}
  void at(double x,double y){
@@ -450,18 +468,36 @@ public final class Menu extends Screen {
   if(window==null)return;
   int w=window.getWidth(),h=window.getHeight();
   double was=scale;
-  scale=Math.max(.3,Math.min((w-8)/(double)Hd.W,(h-8)/(double)Hd.H));
+  scale=Math.max(.1,Math.min((w-28)/(double)Hd.W,(h-28)/(double)Hd.H));
   if(scale!=was)dirty=true;
   left=(int)((w-Hd.W*scale)/2);top=(int)((h-Hd.H*scale)/2);
   mx=(x*window.getGuiScale()-left)/scale;my=(y*window.getGuiScale()-top)/scale;
  }
- /** Which thing the mouse is on, so the picture is only drawn again when that changes. */
+ boolean groups(){return !flat()&&rows.stream().anyMatch(r->r.header!=null);}
+ int subAt(){
+  int[] pages=pages();
+  if(pages!=null&&!flat())for(int i=0;i<pages.length;i++)
+   if(hit(tabX(pages,i),TOP+14,tabWidth(pages,i),37))return pages[i];
+  return -1;
+ }
+ int presetAt(double y){
+  int i=(int)((mx-SIDE-20)/189),j=(int)((my-y-8)/46);
+  return i>=0&&i<5&&j>=0&&j<5&&hit(SIDE+20+i*189,y+8+j*46,181,39)?j*5+i:-1;
+ }
  int under(){
-  for(int i=0;i<order.length;i++)if(hit(0,sideY(i),SIDE,28))return 1+i;
-  if(my<TOP)return mx>Hd.W-TOP?50:mx>Hd.W-368?51:mx>Hd.W-408?52:0;
-  if(!wide()&&my>=LIST){double y=LIST-scroll;for(int i=0;i<rows.size();i++){double h=height(rows.get(i));if(hit(panelX(),y,panelW(),h))return 100+i*4+(mx>Hd.W-170?1:0);y+=h;}}
-  for(int i=0;i<spots.size();i++){Spot s=spots.get(i);if(mx<panelX()&&hit(s.x,s.y,s.w,s.h))return 1000+i;}
-  return hit(Hd.W-130,TOP,130,56)?53:0;
+  for(int i=0;i<order.length;i++)if(hit(10,sideY(i),SIDE-20,41))return 1+i;
+  if(my<TOP)return mx>=1137?50:mx>=760?51:mx>=635?52:0;
+  int sub=subAt();if(sub>=0)return 60+sub;
+  if(!wide()&&my>=LIST&&my<Hd.H-12){
+   double y=LIST-scroll;
+   for(int i=0;i<rows.size();i++){
+    Row r=rows.get(i);double h=height(r);
+    if(hit(panelX()+16,y,panelW()-36,h-6))return grid(r)?2000+presetAt(y):100+i;
+    y+=h;
+   }
+  }
+  if(previewing())for(int i=0;i<spots.size();i++){Spot s=spots.get(i);if(mx<panelX()&&hit(s.x,s.y,s.w,s.h))return 1000+i;}
+  return hit(Hd.W-128,TOP+12,112,40)?53:0;
  }
  boolean wide(){return tab==FINDER&&!flat();}
  public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float dt){
@@ -469,67 +505,141 @@ public final class Menu extends Screen {
   boolean fresh=dirty;
   collect();
   int now=under();
-  if(fresh||paint||now!=hovered||wide()||sliding!=null||ratioDrag){hovered=now;paint=false;draw(fresh);}
-  g.fill(0,0,width,height,0xA0040608);
+  if(fresh||paint||now!=hovered||wide()){hovered=now;paint=false;draw(fresh);}
+  g.fill(0,0,width,height,0x99050912);
   view.show(g,left,top);
-  if(now>=100&&now<1000){Row r=rows.get((now-100)/4);if(cut(r))g.setTooltipForNextFrame(font.split(Component.literal(r.hint),260),x,y);}
+  if(now>=100&&now<1000&&editing<0){
+   Row r=rows.get(now-100);
+   if(cut(r)||materialLocked(r)||tab==3&&swatch(r)){
+    String tip=materialLocked(r)?"Enable Take crafting materials first.":r.hint;
+    g.setTooltipForNextFrame(font.split(Component.literal(tip),Math.min(260,width-20)),x,y);
+   }
+  }
  }
- double hintWidth(Row r){return panelW()-48-(r.child?22:0)-(r.header!=null?20:0)-controlWidth(r);}
- boolean cut(Row r){return Hd.width(r.hint,12.5,false)>hintWidth(r);}
- double controlWidth(Row r){return slider(r.title)||r.title.equals("Aspect slider")?70:r.value.equals("true")||r.value.equals("false")?40:r.value.isBlank()?0:Math.min(210,Hd.width(r.value,13,true)+(swatch(r)?62:40));}
+ double hintWidth(Row r){return panelW()-92-(r.child?23:0)-(r.header!=null?32:0)-controlWidth(r);}
+ boolean cut(Row r){return Hd.width(r.hint,15,false)>hintWidth(r);}
+ double controlWidth(Row r){return slider(r.title)||r.title.equals("Aspect slider")?112:r.value.equals("true")||r.value.equals("false")?54:r.value.isBlank()?0:Math.min(240,Hd.width(r.value,16,true)+(swatch(r)?62:40));}
  static boolean swatch(Row r){return r.title.endsWith(" color")&&r.value.matches("#[0-9A-F]{6}");}
  void draw(boolean fresh){
   Hd.Theme t=Hd.theme();Hd h=view;
   h.begin(Hd.W,Hd.H,scale);
+  h.g.clip(new java.awt.geom.RoundRectangle2D.Double(0,0,Hd.W,Hd.H,28,28));
   h.rect(0,0,Hd.W,Hd.H,t.page());
   if(wide()){
-   h.g.translate(SIDE,TOP);
-   Finder.draw(h,Hd.W-SIDE,Hd.H-TOP,mx-SIDE,my-TOP);
-   h.g.translate(-SIDE,-TOP);
+   h.g.translate(SIDE,LIST);
+   Finder.draw(h,Hd.W-SIDE,Hd.H-LIST,mx-SIDE,my-LIST);
+   h.g.translate(-SIDE,-LIST);
   }else{
-   if(Extras.previews)preview(h,fresh);
+   if(previewing())preview(h,fresh);
    list(h,t);
   }
   h.rect(0,TOP,SIDE,Hd.H-TOP,t.side());h.rect(SIDE-1,TOP,1,Hd.H-TOP,t.line());
+  int sideText=Styles.ink(t.side()),sa=Styles.visible(t.accent(),t.side());
   for(int i=0;i<order.length;i++){
    double y=sideY(i);
-   for(int j=0;j<headings.length;j++)if(headings[j]==i)h.text(headingNames[j],16,y-17,11.5,false,t.muted());
-   boolean on=order[i]==tab&&!flat(),hot=hit(0,y,SIDE,28);
-   if(on||hot)h.rect(0,y,SIDE-1,28,on?t.accent():t.hover());
-   int ink=on?t.onAccent():t.text();
-   Icons.draw(h,order[i],16,y+7,14,ink);
-   h.text(category(order[i]),42,y+6.5,14,on,ink);
+   for(int j=0;j<headings.length;j++)if(headings[j]==i)h.text(headingNames[j],25,y-26,13,true,Styles.mix(t.side(),sideText,.62));
+   boolean on=order[i]==section(tab)&&!flat();
+   if(on||hovered==1+i)h.round(11,y,SIDE-22,41,9,Styles.mix(t.side(),sa,on?.18:.08));
+   if(on)h.round(11,y+9,4,23,2,sa);
+   int ink=on?sa:sideText;
+   if(order[i]==5)h.text(">_",25,y+10,17,true,ink);
+   else Icons.draw(h,order[i],26,y+11,19,on?sa:Styles.mix(t.side(),sideText,.78));
+   h.text(sideName(order[i]),57,y+10,17,on,ink);
   }
   h.rect(0,0,Hd.W,TOP,t.bar());h.rect(0,TOP-1,Hd.W,1,t.line());
-  h.text("NECRONISCOOL NIC",16,15,16,true,t.accent());
-  h.text("4.5.0",26+Hd.width("NECRONISCOOL NIC",16,true),18,12.5,false,saveError?0xffff6b6b:t.muted());
-  if(saveError)h.text("Settings could not be saved",250,18,12.5,true,0xffff6b6b);
-  double sx=Hd.W-TOP-320;
-  h.rect(sx,0,1,TOP-1,t.line());h.rect(Hd.W-TOP,0,1,TOP-1,t.line());
-  if(searching||hit(sx,0,320,TOP))h.rect(sx+1,0,319,TOP-1,t.hover());
-  if(searching)h.rect(sx+1,TOP-3,319,2,t.accent());
-  h.stroke(new java.awt.geom.Ellipse2D.Double(sx+16,16,11,11),2,t.accent());h.line(sx+25.5,25.5,sx+31,31,2.4,t.accent());
-  if(search!=null&&(searching||!search.getValue().isEmpty()))typed(h,search,sx+44,15,230,14.5,searching,t);
-  else h.text("Search settings",sx+44,15,14.5,false,t.muted());
-  if(flat()){cross(h,sx+298,24,5,t.text());}else if(!searching)h.right("Ctrl F",sx+308,17,12,false,t.muted());
-  boolean close=hit(Hd.W-TOP,0,TOP,TOP);
-  if(close)h.rect(Hd.W-TOP+1,0,TOP-1,TOP-1,t.hover());
-  cross(h,Hd.W-TOP/2.0,24,6,close?t.accent():t.text());
+  int a=Styles.visible(t.accent(),t.bar()),fg=Styles.ink(t.bar());
+  wither(h,a);
+  h.text("NECRONISCOOL",94,24,23,true,fg);
+  double badge=108+Hd.width("NECRONISCOOL",23,true);
+  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("4.5.1",badge+32,29,15,true,a);
+  if(theme==4)for(int i=0;i<6;i++){
+   double x=420+27*i,y=22+(i*17)%23;
+   h.rect(x,0,1.5,y,0x99ffce89);h.round(x-5,y,12,12,6,i%2==0?a:0xff9aefbd);
+  }
+  if(saveError)h.right("Save failed",624,29,15,true,fg);
+  if(previewAllowed()){
+   h.round(635,17,113,42,9,Styles.mix(t.bar(),a,previewing()?.26:hovered==52?.18:.08));
+   h.center(previewing()?"Hide preview":"Preview",691,28,16,true,a);
+  }
+  h.round(760,16,365,44,10,searching?a:Styles.mix(t.bar(),fg,.18));
+  h.round(761.5,17.5,362,41,9,t.page());
+  h.stroke(new java.awt.geom.Ellipse2D.Double(776,29,14,14),2,t.muted());h.line(788,41,794,47,2,t.muted());
+  if(searching||!search.getValue().isEmpty())typed(h,search,806,27,269,17,searching,t);
+  else h.text("Search settings",806,27,17,false,t.muted());
+  if(!search.getValue().isEmpty())cross(h,1102,38,5,t.text());
+  else if(!searching)h.right("Ctrl + F",1109,29,14,true,t.muted());
+  h.round(1137,17,44,42,9,Styles.mix(t.bar(),fg,hovered==50?.22:.08));
+  cross(h,1159,38,7,fg);
+  h.rect(SIDE,TOP,Hd.W-SIDE,LIST-TOP,t.page());
+  if(!flat()&&pages()!=null){
+   int[] pages=pages();
+   for(int i=0;i<pages.length;i++){
+    double x=tabX(pages,i),w=tabWidth(pages,i);
+    boolean on=pages[i]==tab;
+    if(on||hovered==60+pages[i])h.round(x,TOP+14,w,37,8,on?t.hover():Styles.mix(t.page(),t.text(),.06));
+    h.center(subName(pages,i),x+w/2,TOP+22,16,true,on?t.accent():t.muted());
+    if(on)h.round(x+10,TOP+49,w-20,2,1,t.accent());
+   }
+  }else h.text(flat()?rows.size()+" results":category(tab),SIDE+23,TOP+21,20,true,t.text());
+  if(groups())h.right(pageExpanded()?"Collapse all":"Expand all",Hd.W-24,TOP+23,15,true,hovered==53?t.text():t.accent());
+  if(tab==3&&!flat())h.right("Theme   /   "+themes[theme],Hd.W-28,TOP+23,16,true,t.accent());
   h.end();
+ }
+ // Use the mod icon's alpha for a slim theme-colored silhouette behind the faces.
+ private static final java.awt.image.BufferedImage WITHER=loadWither();
+ private static java.awt.image.BufferedImage emblem;
+ private static int emblemAccent;
+ private static java.awt.image.BufferedImage loadWither(){
+  try(var stream=Menu.class.getResourceAsStream("/assets/snowrainplus/icon.png")){
+   if(stream==null)return null;
+   var src=javax.imageio.ImageIO.read(stream);
+   if(src==null)return null;
+   while(src.getWidth()>160){
+    int n=Math.max(160,src.getWidth()/2);
+    var next=new java.awt.image.BufferedImage(n,n,java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);
+    var g=next.createGraphics();
+    g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    g.drawImage(src,0,0,n,n,null);
+    g.dispose();
+    src=next;
+   }
+   return src;
+  }catch(java.io.IOException e){return null;}
+ }
+ static void wither(Hd h,int accent){
+  if(WITHER==null)return;
+  if(emblem==null||emblemAccent!=accent){
+   emblemAccent=accent;
+   emblem=new java.awt.image.BufferedImage(168,168,java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);
+   var g=emblem.createGraphics();
+   for(int x=-4;x<=4;x++)for(int y=-4;y<=4;y++)
+    if(x*x+y*y<=16)g.drawImage(WITHER,4+x,4+y,null);
+   g.setComposite(java.awt.AlphaComposite.SrcIn);
+   g.setColor(new java.awt.Color(accent));
+   g.fillRect(0,0,168,168);
+   g.setComposite(java.awt.AlphaComposite.SrcOver);
+   g.drawImage(WITHER,4,4,null);
+   g.dispose();
+  }
+  var g=(java.awt.Graphics2D)h.g.create();
+  g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+  g.drawImage(emblem,15,4,68,68,null);
+  g.dispose();
  }
  static void cross(Hd h,double x,double y,double r,int c){h.line(x-r,y-r,x+r,y+r,2,c);h.line(x+r,y-r,x-r,y+r,2,c);}
  void preview(Hd h,boolean fresh){
-  if(fresh||picture.image==null||tab==11){
+  double factor=LISTH/672d,px=SIDE+(PIC-PIC*factor)/2;
+  if(fresh||picture.image==null||picture.scale!=scale*factor||tab==11){
    spots.clear();
-   picture.begin(PIC,Hd.H-TOP,scale);
-   picture.g.clipRect(0,0,PIC,Hd.H-TOP);
+   picture.begin(PIC,672,scale*factor);
+   picture.g.clipRect(0,0,PIC,672);
    try{
-    Hot hot=(title,x,y,w,height)->spots.add(new Spot(title,x+SIDE,y+TOP,w,height));
+    Hot hot=(title,x,y,w,height)->spots.add(new Spot(title,px+x*factor,LIST+y*factor,w*factor,height*factor));
     if(Set.of(0,17,16,10,9,11,20).contains(tab))SceneA.draw(picture,tab,hot);else SceneB.draw(picture,tab,hot);
    }catch(RuntimeException|LinkageError e){org.slf4j.LoggerFactory.getLogger("NIC").warn("Preview of page {} failed",tab,e);}
    picture.end();
   }
-  var at=new java.awt.geom.AffineTransform();at.translate(SIDE,TOP);at.scale(1/scale,1/scale);
+  var at=new java.awt.geom.AffineTransform();at.translate(px,LIST);at.scale(1/scale,1/scale);
   h.g.drawImage(picture.image,at,null);
   if(hovered>=1000&&hovered-1000<spots.size()){Spot s=spots.get(hovered-1000);h.frame(s.x,s.y,s.w,s.h,1.5,Hd.theme().accent());}
   h.rect(SIDE+PIC,TOP,1,Hd.H-TOP,Hd.theme().line());
@@ -547,16 +657,12 @@ public final class Menu extends Screen {
  }
  void list(Hd h,Hd.Theme t){
   double x=panelX(),w=panelW();
-  h.text(flat()?rows.size()+(rows.size()==1?" result":" results"):category(tab),x+20,TOP+16,21,true,t.text());
-  boolean groups=!flat()&&rows.stream().anyMatch(r->r.header!=null);
-  if(groups)h.right(pageExpanded()?"Collapse all":"Expand all",Hd.W-22,TOP+22,12.5,false,hit(Hd.W-130,TOP,130,56)?t.accent():t.muted());
-  h.rect(x+20,LIST-1,w-40,1,t.line());
   if(rows.isEmpty())h.text("Nothing found. Try another word.",x+20,LIST+16,14,false,t.muted());
   var clip=h.g.getClip();h.g.clip(new java.awt.geom.Rectangle2D.Double(x,LIST,w,LISTH));
   double y=LIST-scroll;
   for(Row r:rows){
    double height=height(r);
-   if(y+height>LIST&&y<Hd.H)row(h,t,r,x,y,w,height);
+   if(y+height>LIST&&y<Hd.H-12)row(h,t,r,x,y,w,height);
    y+=height;
   }
   h.g.setClip(clip);
@@ -568,49 +674,69 @@ public final class Menu extends Screen {
  double thumbSize(){return Math.max(36,(LISTH-6)*LISTH/total());}
  double thumbTop(){return LIST+(LISTH-6-thumbSize())*scroll/Math.max(1,total()-LISTH);}
  void row(Hd h,Hd.Theme t,Row r,double x,double y,double w,double height){
-  boolean locked=materialLocked(r),hot=my>=LIST&&hit(x,y,w-10,height),lit=r.title.equals(flash)&&System.nanoTime()<flashUntil;
-  double tx=x+20+(r.child?22:0),end=x+w-24;
-  if(lit)h.rect(x+8,y,w-18,height-1,t.accent()&0xffffff|0x40000000);
-  else if(hot&&!locked)h.rect(x+8,y,w-18,height-1,t.hover());
-  h.rect(x+20,y+height-1,w-40,1,t.line());
-  if(r.child)h.rect(x+26,y,1.5,height-1,t.line());
-  if(r.header!=null){
-   double cx=tx+4,cy=y+17;boolean open=expanded.contains(r.header.name);
-   h.stroke(open?Hd.path(false,cx-4,cy-2,cx,cy+2,cx+4,cy-2):Hd.path(false,cx-2,cy-4,cx+2,cy,cx-2,cy+4),2,t.accent());
-   tx+=20;
-  }
-  int ink=locked?t.muted():t.text();
-  h.text(r.title,tx,r.hint.isBlank()?y+15:y+8,14.5,true,ink);
-  if(flat()&&!slider(r.title)){
-   String where=Hd.fit(r.location,end-controlWidth(r)-tx-Hd.width(r.title,14.5,true)-24,11.5,false);
-   h.text(where,tx+Hd.width(r.title,14.5,true)+10,y+10.5,11.5,false,t.accent());
-  }
-  if(editingRow(r)){
-   h.rect(tx-6,y+25,end-tx-70,19,t.side());h.frame(tx-6,y+25,end-tx-70,19,1,t.accent());
-   typed(h,editor,tx,y+27.5,end-tx-84,13,true,t);
-   h.right("Enter saves",end,y+28,12,false,t.accent());
+  if(grid(r)){
+   for(int i=0;i<themes.length;i++){
+    var sample=i==Styles.CUSTOM?Styles.make(Palette.PAGE.rgb,Palette.SIDE.rgb,Palette.BAR.rgb,Palette.ACCENT.rgb):Styles.presets[i];
+    int a=sample.accent();
+    double xx=SIDE+20+(i%5)*189,yy=y+8+(i/5)*46;
+    h.round(xx,yy,181,39,9,i==theme?a:hovered==2000+i?t.text():t.line());
+    h.round(xx+2,yy+2,177,35,7,sample.page());
+    h.round(xx+12,yy+11,17,17,9,a);
+    h.text(themes[i],xx+40,yy+10,16,true,sample.text());
+    if(i==theme)h.stroke(Hd.path(false,xx+152,yy+19,xx+157,yy+24,xx+167,yy+14),2.5,a);
+   }
    return;
   }
-  h.text(Hd.fit(r.hint,hintWidth(r),12.5,false),tx,y+27,12.5,false,t.muted());
-  boolean aspect=r.title.equals("Aspect slider");
-  if(slider(r.title)||aspect){
-   h.right(r.value,end,y+9,14,true,t.accent());
-   double from=tx,wide=end-tx,part=aspect?(KastSize.getConfig().customAspect-1)/2:(current(r.title)-min(r.title))/(double)Math.max(1,max(r.title)-min(r.title));
-   h.rect(from,y+50,wide,4,t.line());h.rect(from,y+50,wide*part,4,t.accent());
-   h.rect(from+(wide-8)*part,y+44.5,8,15,t.text());
+  boolean locked=materialLocked(r),hot=my>=LIST&&hit(x+16,y,w-36,height-6),lit=r.title.equals(flash)&&System.nanoTime()<flashUntil;
+  double tx=x+36+(r.child?23:0),end=x+w-37,mid=y+(height-6)/2;
+  int rowBg=lit?Styles.mix(t.page(),t.accent(),.22):hot&&!locked?t.hover():Styles.mix(t.page(),t.text(),r.child?.039:.071);
+  h.round(tx-18,y,end-tx+36,height-6,10,rowBg);
+  if(r.child)h.round(x+27,y+4,2,height-14,1,Styles.mix(t.page(),t.accent(),.42));
+  if(r.header!=null){
+   double cx=tx+5;boolean open=expanded.contains(r.header.name);
+   h.stroke(open?Hd.path(false,cx-6,mid-3,cx,mid+3,cx+6,mid-3):Hd.path(false,cx-3,mid-6,cx+3,mid,cx-3,mid+6),2.5,t.accent());
+   tx+=30;
+  }
+  boolean compact=tab==3&&!flat();
+  String title=r.header!=null?r.header.name:r.title;
+  double room=end-controlWidth(r)-tx-16;
+  h.text(Hd.fit(title,room,18,true),tx,compact||r.hint.isBlank()?mid-11:y+10,18,true,locked?t.muted():t.text());
+  if(flat()){
+   double start=tx+Hd.width(title,18,true)+18;
+   if(start<tx+room)h.text(Hd.fit(r.location,tx+room-start,14,false),start,y+13,14,false,t.accent());
+  }else if(r.header!=null&&!title.equals(r.title)&&!previewing()&&!r.title.equals("Corpses")){
+   double start=tx+Hd.width(title,18,true)+18;
+   if(start<tx+room)h.text(Hd.fit(r.title,tx+room-start,14,false),start,y+13,14,false,t.muted());
+  }
+  if(editingRow(r)){
+   h.round(tx-6,y+33,end-tx-120,27,6,t.page());
+   typed(h,editor,tx,y+36,end-tx-136,16,true,t);
+   h.right("Enter saves",end,y+36,15,true,t.accent());return;
+  }
+  if(compact){
+   if(!swatch(r))h.text(Hd.fit(r.hint,hintWidth(r)-174,15,false),tx+174,mid-9,15,false,t.muted());
+  }else h.text(Hd.fit(r.hint,hintWidth(r),15,false),tx,y+35,15,false,t.muted());
+  if(slider(r.title)||r.title.equals("Aspect slider")){
+   boolean aspect=r.title.equals("Aspect slider");
+   h.right(r.value,end,y+11,16,true,t.accent());
+   double part=aspect?(KastSize.getConfig().customAspect-1)/2:(current(r.title)-min(r.title))/(double)Math.max(1,max(r.title)-min(r.title));
+   double offset=(end-tx)*Math.clamp(part,0,1);
+   h.round(tx,y+61,end-tx,6,3,t.line());h.round(tx,y+61,offset,6,3,t.accent());
+   h.round(tx+offset-8,y+56,16,16,8,t.accent());
   }else if(r.value.equals("true")||r.value.equals("false")){
    boolean on=r.value.equals("true");
-   h.rect(end-22,y+13,22,22,on?t.accent():t.side());
-   h.frame(end-22,y+13,22,22,1.5,on?t.accent():t.muted());
-   if(on)h.stroke(Hd.path(false,end-17,y+24,end-12.5,y+28.5,end-5,y+19),2.6,t.onAccent());
+   h.round(end-50,mid-13,50,26,13,on?t.accent():Styles.mix(t.page(),t.text(),.23));
+   h.round(end-(on?23:47),mid-10,20,20,10,on?t.onAccent():t.text());
   }else if(!r.value.isBlank()){
-   String value=Hd.fit(r.value,170,13,true);
-   double size=Hd.width(value,13,true);
-   if(INFO.contains(r.title)||r.title.equals("Ravengard Plus")&&Loot.available){h.right(value,end,y+16,14,true,t.accent());return;}
-   double full=size+(swatch(r)?46:24);
-   h.rect(end-full,y+10,full,28,hot&&!locked?t.line():t.side());h.frame(end-full,y+10,full,28,1,hot&&!locked?t.accent():t.line());
-   if(swatch(r))h.rect(end-full+9,y+17,14,14,0xff000000|Integer.parseInt(r.value.substring(1),16));
-   h.right(value,end-12,y+16.5,13,true,locked?t.muted():t.accent());
+   String value=Hd.fit(r.value,170,16,true);
+   if(INFO.contains(r.title)||r.title.equals("Ravengard Plus")&&Loot.available){h.right(value,end,mid-10,16,true,t.accent());return;}
+   double full=Hd.width(value,16,true)+(swatch(r)?56:30);
+   h.round(end-full,mid-18,full,36,8,t.page());
+   if(swatch(r)){
+    h.round(end-full+11,mid-9,18,18,6,t.muted());
+    h.round(end-full+12.5,mid-7.5,15,15,5,0xff000000|Integer.parseInt(r.value.substring(1),16));
+   }
+   h.right(value,end-15,mid-10,16,true,locked?t.muted():t.accent());
   }
  }
  void ratio(){
@@ -625,23 +751,30 @@ public final class Menu extends Screen {
   cancelEdit();
   boolean leftButton=e.button()==InputConstants.MOUSE_BUTTON_LEFT;
   listening=0;searching=false;search.setFocused(false);setFocused(null);
-  if(wide()&&mx>=SIDE&&my>=TOP)return Finder.click(mx-SIDE,my-TOP,e.button());
+  if(!hit(0,0,Hd.W,Hd.H))return false;
+  if(wide()&&mx>=SIDE&&my>=LIST)return Finder.click(mx-SIDE,my-LIST,e.button());
   if(!leftButton)return false;
   if(my<TOP){
-   if(mx>=Hd.W-TOP){onClose();return true;}
-   if(mx>=Hd.W-TOP-320){
-    if(flat()&&mx>=Hd.W-TOP-40)search.setValue("");
+   if(hit(1137,17,44,42)){onClose();return true;}
+   if(hit(635,17,113,42)&&previewAllowed()){previewOpen=!previewOpen;return true;}
+   if(hit(760,16,365,44)){
+    if(mx>=1084)search.setValue("");
     searching=true;setFocused(search);search.setFocused(true);search.moveCursorToEnd(false);
    }
    return true;
   }
-  for(int i=0;i<order.length;i++)if(hit(0,sideY(i),SIDE,28)){navigate(order[i]);return true;}
+  for(int i=0;i<order.length;i++)if(hit(10,sideY(i),SIDE-20,41)){
+   navigate(order[i]==0?ravenPage:order[i]==6?kuudraPage:order[i]);return true;
+  }
+  if(mx<SIDE)return true;
+  int sub=subAt();if(sub>=0){navigate(sub);return true;}
+  if(groups()&&hit(Hd.W-128,TOP+12,112,40)){expandPage();return true;}
+  if(my<LIST||my>=Hd.H-12)return true;
   if(mx<panelX()){
    for(int i=spots.size()-1;i>=0;i--){Spot s=spots.get(i);if(hit(s.x,s.y,s.w,s.h)){jump(s.title);return true;}}
    return true;
   }
-  if(!flat()&&hit(Hd.W-130,TOP,130,56)){expandPage();return true;}
-  if(my<LIST)return true;
+
   if(total()>LISTH&&mx>=Hd.W-12){
    scrollDragging=true;grab=my>=thumbTop()&&my<thumbTop()+thumbSize()?my-thumbTop():thumbSize()/2;
    scrollToMouse();return true;
@@ -649,22 +782,27 @@ public final class Menu extends Screen {
   double y=LIST-scroll;
   for(Row r:rows){
    double height=height(r);
-   if(my>=y&&my<y+height){press(r,y);return true;}
+   if(my>=y&&my<y+height-6&&mx>=panelX()+16+(r.child?23:0)&&mx<Hd.W-18){press(r,y);return true;}
    y+=height;
   }
   return true;
  }
  void press(Row r,double y){
-  double tx=panelX()+20+(r.child?22:0),end=Hd.W-24;
-  if(r.header!=null&&(r.run==null||mx<end-40)){
+  if(grid(r)){
+   int i=presetAt(y);
+   if(i>=0){theme=i;Prefs.save();}
+   return;
+  }
+  double tx=panelX()+36+(r.child?23:0),end=Hd.W-37;
+  if(r.header!=null&&(r.value.isBlank()||r.run==null||mx<end-60)){
    if(!expanded.add(r.header.name))expanded.remove(r.header.name);
    return;
   }
-  if(flat()&&!slider(r.title)&&my<y+24&&mx>tx+Hd.width(r.title,14.5,true)&&mx<end-controlWidth(r)-14){reveal(r);return;}
+  if(flat()&&my<y+34&&mx>tx+Hd.width(r.title,18,true)&&mx<end-controlWidth(r)-14){reveal(r);return;}
   if(materialLocked(r))return;
   sliderFrom=tx;sliderWidth=end-tx;
-  if(slider(r.title)){if(my>=y+36){sliding=r.title;slide();}return;}
-  if(r.title.equals("Aspect slider")){if(my>=y+36){ratioDrag=true;ratio();}return;}
+  if(slider(r.title)){if(my>=y+50){sliding=r.title;slide();}return;}
+  if(r.title.equals("Aspect slider")){if(my>=y+50){ratioDrag=true;ratio();}return;}
   if(r.run==null)return;
   r.run.run();
   if(r.tab==15){Roster.dirty=true;Roster.save();}
@@ -687,21 +825,22 @@ public final class Menu extends Screen {
  }
  public boolean mouseScrolled(double x,double y,double dx,double dy){
   at(x,y);
-  if(wide()){Finder.scroll(mx-SIDE,my-TOP,dy);return true;}
+  if(mx<SIDE||my<LIST||my>=Hd.H-12||mx>=Hd.W)return true;
+  if(wide()){Finder.scroll(mx-SIDE,my-LIST,dy);return true;}
   collect();
   double at=LIST-scroll;
   if(my>=LIST&&mx>=panelX())for(Row r:rows){
    double height=height(r);
    // Only on the bar itself, so scrolling the list doesn't change settings on the way
-   if(slider(r.title)&&my>=at+42&&my<at+height){updateSlider(r.title,current(r.title)+(int)Math.signum(dy));Roster.save();Prefs.save();return true;}
+   if(slider(r.title)&&my>=at+53&&my<at+74&&mx>=panelX()+36+(r.child?23:0)&&mx<=Hd.W-37){updateSlider(r.title,current(r.title)+(int)Math.signum(dy));Roster.save();Prefs.save();return true;}
    at+=height;
   }
-  scroll-=dy*48;clampScroll();paint=true;return true;
+  scroll-=dy*70;clampScroll();paint=true;return true;
  }
  public boolean charTyped(CharacterEvent e){
   dirty=true;
-  if(editing>=0)return editor.charTyped(e);
-  if(searching)return search.charTyped(e);
+  if(editing>=0){editor.charTyped(e);return true;}
+  if(searching){search.charTyped(e);return true;}
   return wide()&&Finder.type(e);
  }
  public boolean keyPressed(KeyEvent e){
@@ -744,7 +883,7 @@ public final class Menu extends Screen {
    }else search.keyPressed(e);
    return true;
   }
-  if(e.key()==InputConstants.KEY_ESCAPE){onClose();return true;}
+  if(e.key()==InputConstants.KEY_ESCAPE){if(flat())search.setValue("");else onClose();return true;}
   return super.keyPressed(e);
  }
  public void removed(){view.close();picture.close();Roster.save();cancelEdit();Prefs.save();KastSize.saveConfig();super.removed();}

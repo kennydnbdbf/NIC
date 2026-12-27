@@ -11,8 +11,7 @@ public final class Prefs {
   try{int k=Integer.parseInt(p.getProperty(id,"0"));return valid(k)?k:0;}catch(NumberFormatException e){return 0;}
  }
  static boolean ping=true,tps=true,hud=true,fps=true,coords=false,timer=true,right=false,dead=true,alive=true;
- static int[] colors={0xffec4baf,0xff65d9ff,0xffa38aff,0xff50e6ac,0xffffca65};
- static int accent(){return colors[theme];}
+ static int accent(){return Styles.current().accent();}
  static final java.util.regex.Pattern CORPSE=java.util.regex.Pattern.compile("(?i)\\bcorpse\\b");
  public static boolean corpseName(String s){return CORPSE.matcher(s).find();}
  public static int tint(boolean dead){return dead?(Prefs.dead?Palette.CORPSE.rgb:0):(alive?Palette.ALIVE.rgb:0);}
@@ -32,7 +31,7 @@ public final class Prefs {
     alive=Boolean.parseBoolean(p.getProperty("alive",Boolean.toString(alive))); dead=Boolean.parseBoolean(p.getProperty("dead",Boolean.toString(dead))); right=Boolean.parseBoolean(p.getProperty("right",Boolean.toString(right))); timer=Boolean.parseBoolean(p.getProperty("timer",Boolean.toString(timer))); coords=Boolean.parseBoolean(p.getProperty("coords",Boolean.toString(coords))); fps=Boolean.parseBoolean(p.getProperty("fps",Boolean.toString(fps))); hud=Boolean.parseBoolean(p.getProperty("hud",Boolean.toString(hud)));
    allies=Boolean.parseBoolean(p.getProperty("allies","true"));
    invisible=Boolean.parseBoolean(p.getProperty("invisible","true"));
-   try{theme=Math.floorMod(Integer.parseInt(p.getProperty("theme","4")),5);}catch(NumberFormatException ignored){}
+   try{theme=Math.clamp(Integer.parseInt(p.getProperty("theme","4")),0,Styles.CUSTOM);}catch(NumberFormatException ignored){}
    align=Boolean.parseBoolean(p.getProperty("align","true"));
    enabled=Boolean.parseBoolean(p.getProperty("playerESP","false"));
    Chests.enabled=Boolean.parseBoolean(p.getProperty("chestESP","false"));

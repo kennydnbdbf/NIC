@@ -16,9 +16,6 @@ public final class Layout extends Screen {
     private static final int H = 18;
     private static long next;
     private static int lastTheme=-1;
-    private static final int[] backgrounds={0xec211128,0xec0b2233,0xec191535,0xec0a2925,0xf008241e};
-    private static final int[] highlights={0xff49213e,0xff19405a,0xff393165,0xff145041,0xff6a172b};
-    private static final int[] ink={0xffffeffa,0xffe6faff,0xfff0ecff,0xffe2fff4,0xfffff5dc};
     private static boolean snap;
     private int dragging = -1;
     private double grabX, grabY;
@@ -137,10 +134,10 @@ public final class Layout extends Screen {
         int l=x(i,g.guiWidth()), t=y(i,g.guiHeight()), r=l+widths[i],theme=Prefs.theme;
         boolean on=active(i),holiday=theme==4;
         if(hot)g.fill(l-1,t-1,r+1,t+H+1,Prefs.accent());
-        g.fill(l,t,r,t+H,hot?highlights[theme]:backgrounds[theme]);
+        g.fill(l,t,r,t+H,hot?Styles.current().hover():Styles.current().page());
         if(holiday)festive(g,i,l,t,r,on);
         else g.fill(l,t,l+2,t+H,on?Prefs.accent():0xff827c8f);
-        g.text(m.font,labels[i],l+(holiday?24:8),t+5,on?ink[theme]:0xffa598ae,false);
+        g.text(m.font,labels[i],l+(holiday?24:8),t+5,on?Styles.current().text():0xffa598ae,false);
     }
 
     public static void draw(Minecraft m,GuiGraphicsExtractor g) {
@@ -177,13 +174,13 @@ public final class Layout extends Screen {
         int hover=dragging>=0?dragging:hit(mx,my);
         for(int i=0;i<IDS.length;i++) if(i!=hover) widget(m,g,i,false);
         if(hover>=0&&hover<IDS.length) widget(m,g,hover,true);
-        g.centeredText(font,preview?"Drag roster  /  Scroll to resize":"Drag widgets  /  Dimmed items are hidden",width/2,height-43,ink[Prefs.theme]);
+        g.centeredText(font,preview?"Drag roster  /  Scroll to resize":"Drag widgets  /  Dimmed items are hidden",width/2,height-43,Styles.current().text());
         int over=button(mx,my);
         for(int i=0;i<3;i++) {
             int cx=width/2+(i-1)*80;
-            g.fill(cx-38,height-28,cx+38,height-8,over==i?highlights[Prefs.theme]:backgrounds[Prefs.theme]);
+            g.fill(cx-38,height-28,cx+38,height-8,over==i?Styles.current().hover():Styles.current().page());
             if(over==i || i==2 || (i==0 && snap)) g.fill(cx-38,height-10,cx+38,height-8,Prefs.accent());
-            g.centeredText(font,i==0?(snap?"Snap 8px: ON":"Snap 8px: OFF"):i==1?"Reset":"Done",cx,height-22,ink[Prefs.theme]);
+            g.centeredText(font,i==0?(snap?"Snap 8px: ON":"Snap 8px: OFF"):i==1?"Reset":"Done",cx,height-22,Styles.current().text());
         }
     }
 
