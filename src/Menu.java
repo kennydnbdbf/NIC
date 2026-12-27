@@ -514,7 +514,7 @@ public final class Menu extends Screen {
     if(active)g.fill(7,y0+5,9,y0+16,a);
     icon(i,14,y0+6,active?a:muted);text(tabs[order[i]],29,y0+7,active?a:white);
    }
-   box(188,11,35,18,0x35000000);text("4.3.4",193,16,a);
+   box(188,11,35,18,0x35000000);text("4.4.0",193,16,a);
    String title=query.isEmpty()?tabs[tab].toUpperCase(Locale.ROOT):"RESULTS  "+rows.size();
    if((tab==0||tab==6)&&!flat()){
     String[] labels=tab==0?pages:kuudraPages;

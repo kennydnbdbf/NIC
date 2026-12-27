@@ -16,6 +16,7 @@ For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) 
 
 - **Smart Loot** takes one stack per click. If you bind it to left-click, use Ctrl + left-click for a normal click.
 - **Auto Loot** keeps going until it runs out of eligible items. Hold Ctrl to pause it. Turning either mode on switches the other off.
+- **Player gear** shows what other players wear above their heads, also through walls, as far as **Player range** on the ESP page. The icon next to the health bar is their class. The bar is grey, green, blue or purple, whichever rarity most of their gear has. Helmets are cosmetic and don't count.
 
 ## Kuudra
 
@@ -31,6 +32,6 @@ For **Waypoints**, look at a block and type `/nkw add Supply drop`, or use `/nkw
 
 ## About this repo
 
-This is the source for NIC 4.3.4. GitHub's **Download ZIP** gives you the code, so putting that ZIP in `mods` won't work.
+This is the source for NIC 4.4.0. GitHub's **Download ZIP** gives you the code, so putting that ZIP in `mods` won't work.
 
-Start with [Client.java](src/Client.java) for registration and [Menu.java](src/Menu.java) for settings. The [Fabric manifest](snow/fabric.mod.json) lists the dependencies. The packaged mod bundles KastSize and Target Health, but their JARs and the local build setup aren't included here.
+Start with [Client.java](src/Client.java) for registration and [Menu.java](src/Menu.java) for settings. The [Fabric manifest](snow/fabric.mod.json) lists the dependencies. [targethealth](targethealth) is the source of what NIC adds inside its bundled Target Health mod: maps, boss markers, mob ESP, player gear, the combat helpers and more. Target Health's own classes, KastSize and the local build setup aren't included here.
