@@ -33,12 +33,6 @@ For **Waypoints**, look at a block and type `/nkw add Supply drop`, or use `/nkw
 - `/snow` opens the same menu as `/nic`. The old name stuck around in the config file too. Your settings are in `config/snowrainplus.properties`.
 - `/tetris` starts Snowtris. Clear 40 lines as fast as you can. Use the arrow keys to move, Z and X to rotate, Space to drop, and C to hold. You can tune movement and volume under **Snowtris**.
 
-## About this repo
-
-This is the source for NIC 4.5.0. GitHub's **Download ZIP** gives you the code, so putting that ZIP in `mods` won't work.
-
-Start with [Client.java](src/Client.java) for registration and [Menu.java](src/Menu.java) for settings. The [Fabric manifest](snow/fabric.mod.json) lists the dependencies. [targethealth](targethealth) is the source of what NIC adds inside its bundled Target Health mod: maps, boss markers, mob ESP, player gear, the combat helpers and more. The build gets KastSize, the original Target Health classes, and two binary-only mixins from the pinned 4.3.4 release. Keep that release available. RavenUtils signatures under ci/compile-only are for compilation only.
-
 ## Builds
 
 Every successful branch push or pull request has a JAR in [Actions](https://github.com/kennydnbdbf/NIC/actions/workflows/build.yml). Each successful main build also publishes a separate [release](https://github.com/kennydnbdbf/NIC/releases), even if the version hasn't changed. Use the download link at the top for the newest one.
