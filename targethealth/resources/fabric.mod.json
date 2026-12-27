@@ -8,7 +8,7 @@
   "icon": "assets/targethealth/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.targethealth.client.TargetHealthMod", "dev.targethealth.client.hud.PlayerHealthOverlay", "dev.targethealth.client.boss.BossMarkers", "dev.targethealth.client.esp.MobEsp", "dev.targethealth.client.arena.ArenaAlerts", "dev.targethealth.client.arena.FightAlert", "dev.targethealth.client.hud.ClassLevels", "dev.targethealth.client.esp.MobHealth", "dev.targethealth.client.esp.Tracers", "dev.targethealth.client.esp.RareMobs", "dev.targethealth.client.combat.AutoBlock", "dev.targethealth.client.combat.AutoClicker", "dev.targethealth.client.combat.BowAim", "dev.targethealth.client.Killswitch", "dev.targethealth.client.rg.RavenMap", "dev.targethealth.client.gear.AutoAdd", "dev.targethealth.client.gear.PotionReminder"],
+    "client": ["dev.targethealth.client.TargetHealthMod", "dev.targethealth.client.hud.PlayerHealthOverlay", "dev.targethealth.client.boss.BossMarkers", "dev.targethealth.client.esp.MobEsp", "dev.targethealth.client.arena.ArenaAlerts", "dev.targethealth.client.arena.FightAlert", "dev.targethealth.client.hud.ClassLevels", "dev.targethealth.client.esp.MobHealth", "dev.targethealth.client.esp.Tracers", "dev.targethealth.client.esp.RareMobs", "dev.targethealth.client.combat.AutoBlock", "dev.targethealth.client.combat.AutoClicker", "dev.targethealth.client.combat.BowAim", "dev.targethealth.client.Killswitch", "dev.targethealth.client.rg.RavenMap", "dev.targethealth.client.gear.AutoAdd", "dev.targethealth.client.gear.PotionReminder", "dev.targethealth.client.gear.GearAlert", "dev.targethealth.client.gear.PartyRequest"],
     "modmenu": ["dev.targethealth.client.compat.ModMenuIntegration"]
   },
   "mixins": ["targethealth.client.mixins.json"],

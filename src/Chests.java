@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 
 public final class Chests {
  public static boolean enabled;
- static int radius=64;
+ static final int radius=128;
  static boolean active;
  static int delay;
  static WeakReference<Object> world=new WeakReference<>(null);

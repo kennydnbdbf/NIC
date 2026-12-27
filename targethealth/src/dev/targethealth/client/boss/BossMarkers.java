@@ -191,6 +191,7 @@ public final class BossMarkers implements ClientModInitializer, HudElement {
                 .sorted(Comparator.comparingDouble(s -> Math.hypot(s.x - me.x, s.z - me.z))).toList();
 
         if (mc.options.keyPlayerList.isDown()) {
+            if (!Extras.bossMap) return;
             float scale = (float) Math.max(0.5, BossSpots.fullMapScale(g.guiWidth(), g.guiHeight()));
             for (BossSpots.Spot s : near) {
                 double[] p = BossSpots.onFullMap(s.x, s.z, g.guiWidth(), g.guiHeight());
@@ -199,19 +200,19 @@ public final class BossMarkers implements ClientModInitializer, HudElement {
             return;
         }
         if (MapView.isOpen()) return;
-        if (!CustomMap.isOn()) for (int i = near.size() - 1; i >= 0; i--) { // nearest last, so it is on top
+        if (Extras.bossMap && !CustomMap.isOn()) for (int i = near.size() - 1; i >= 0; i--) { // nearest last, so it is on top
             BossSpots.Spot s = near.get(i);
             double[] p = BossSpots.onMinimap(s.x, s.z, me.x, me.z, g.guiWidth());
             if (p[2] == 0) icon(g, mc, p[0], p[1], 1, color(s), null, 1);
             else if (i < 3) icon(g, mc, p[0], p[1], 0.7f, color(s), null, 1);
         }
-        for (int i = Math.min(3, near.size()) - 1; i >= 0; i--) inWorld(g, mc, me, near.get(i));
+        if (Extras.bossWorld) for (int i = Math.min(3, near.size()) - 1; i >= 0; i--) inWorld(g, mc, me, near.get(i));
     }
 
 /** On the custom map and minimap, which can turn. The nearest three stay at the edge of the minimap. */
 public static void drawOn(GuiGraphicsExtractor g, CustomMap.View view, boolean full) {
     Minecraft mc = Minecraft.getInstance();
-    if (hidden() || mc.player == null) return;
+    if (!Extras.bossMap || hidden() || mc.player == null) return;
     Vec3 me = mc.player.position();
     List<BossSpots.Spot> near = spots.on(map).stream()
             .sorted(Comparator.comparingDouble(s -> Math.hypot(s.x - me.x, s.z - me.z))).toList();
@@ -229,7 +230,7 @@ public static void drawOn(GuiGraphicsExtractor g, CustomMap.View view, boolean f
 }
 
 private static boolean hidden() {
-    return spots == null || !Extras.bossMarkers || Extras.off(Extras.killMarkers) || inArena || map == null;
+    return spots == null || !Extras.bossMarkers || Extras.hidden(Extras.killMarkers) || inArena || map == null;
 }
 
 /** Inside an arena, where the map is not about you. */

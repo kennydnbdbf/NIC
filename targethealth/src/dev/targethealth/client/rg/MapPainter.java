@@ -37,6 +37,7 @@ public final class MapPainter {
             return;
         }
         RoutePlanner.Selection route = RoutePlanner.selection();
+        if (!Extras.routeLine) route = new RoutePlanner.Selection(route.target(), route.blocked(), route.doors(), List.of());
         Look look = new Look(map, Extras.doorMarkers ? Waypoints.doors() : List.of(), route);
         if (!look.equals(painted)) {
             // The minimap doesn't have the blocked rooms, which only matter while you choose a route

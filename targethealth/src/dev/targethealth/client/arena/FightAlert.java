@@ -46,7 +46,7 @@ public final class FightAlert implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,
                 Identifier.fromNamespaceAndPath("targethealth", "fight_nearby"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (!active() || mc.player == null || mc.level != level || mc.gui.hud.isHidden() || place == null || ticks - placed > SHOWN) return;
+            if (!Extras.graphics || !Extras.fightMarker || !active() || mc.player == null || mc.level != level || mc.gui.hud.isHidden() || place == null || ticks - placed > SHOWN) return;
             WorldMarker.draw(g, place.add(0, 2.2, 0), "⚔", ORANGE, what, Math.round(mc.player.position().distanceTo(place)) + "m");
         });
     }
@@ -62,7 +62,7 @@ public final class FightAlert implements ClientModInitializer {
     }
 
     /** Where that is when you look along yaw. South is 0 and west is 90. */
-    static String way(float yaw, double dx, double dz) {
+    public static String way(float yaw, double dx, double dz) {
         int quarter = Math.floorMod((int) Math.round((Math.toDegrees(Math.atan2(-dx, dz)) - yaw) / 90), 4);
         return new String[] {"ahead", "to your right", "behind you", "to your left"}[quarter];
     }
@@ -130,9 +130,11 @@ public final class FightAlert implements ClientModInitializer {
         if (!loud) return;
         alerted = ticks;
         String detail = who + ", " + Math.round(me.distanceTo(at)) + "m " + way(mc.player.getYRot(), at.x - me.x, at.z - me.z);
-        mc.gui.hud.setTimes(3, 40, 10);
-        mc.gui.hud.setSubtitle(Component.literal(detail));
-        mc.gui.hud.setTitle(Component.literal("FIGHT NEARBY").withColor(ORANGE & 0xFFFFFF));
+        if (Extras.graphics && Extras.fightTitle) {
+            mc.gui.hud.setTimes(3, 40, 10);
+            mc.gui.hud.setSubtitle(Component.literal(detail));
+            mc.gui.hud.setTitle(Component.literal("FIGHT NEARBY").withColor(ORANGE & 0xFFFFFF));
+        }
         mc.player.sendSystemMessage(Component.literal("[Fight] " + detail).withColor(ORANGE & 0xFFFFFF));
         mc.player.playSound(SoundEvents.BELL_BLOCK, 0.6f, 1.4f);
     }

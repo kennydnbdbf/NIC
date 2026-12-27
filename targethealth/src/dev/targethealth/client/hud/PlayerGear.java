@@ -18,7 +18,7 @@ import snowrain.ui.GearTier;
 import snowrain.ui.NicExtras;
 
 /** What a player wears, their class, and the rarity most of it has. Helmets are left out because they are cosmetic. */
-record PlayerGear(List<ItemStack> items, List<GearTier> tiers, GearTier most, ClassDef playerClass, long readAt) {
+public record PlayerGear(List<ItemStack> items, List<GearTier> tiers, GearTier most, ClassDef playerClass, long readAt) {
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final int STEP = 18;
     private static final Map<Player, PlayerGear> READ = new WeakHashMap<>();
@@ -56,7 +56,7 @@ record PlayerGear(List<ItemStack> items, List<GearTier> tiers, GearTier most, Cl
         return GearTier.values()[best];
     }
 
-    static int color(GearTier tier) {
+    public static int color(GearTier tier) {
         return switch (tier) {
             case COMMON -> 0xFFA0A0A0;
             case UNCOMMON -> 0xFF3CC83C;

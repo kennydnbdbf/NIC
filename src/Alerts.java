@@ -45,7 +45,7 @@ final class Alerts {
   }
   if(player==null||!enabled||player.isSpectator()){previous=Float.NaN;return;}
   if(!crossed(player.getHealth(),Math.min(hp,maximum())))return;
-  m.gui.hud.setTitle(Component.literal(title).withColor(Palette.ALERT.rgb&0xffffff));
+  if(dev.targethealth.client.Extras.graphics&&dev.targethealth.client.Extras.healthTitle)m.gui.hud.setTitle(Component.literal(title).withColor(Palette.ALERT.rgb&0xffffff));
   if(sound)player.playSound(switch(tone){
    case 1->SoundEvents.ANVIL_LAND;case 2->SoundEvents.EXPERIENCE_ORB_PICKUP;default->SoundEvents.BELL_BLOCK;
   },1f,1f);

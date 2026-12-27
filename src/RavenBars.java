@@ -3,7 +3,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 public final class RavenBars {
- public static boolean active(){return Prefs.align&&Chests.active();}
+ public static boolean active(){return dev.targethealth.client.Extras.graphics&&Prefs.align&&Chests.active();}
  public static int pixels(float fraction){
   return Math.round(178*Math.clamp(fraction,0f,1f));
  }

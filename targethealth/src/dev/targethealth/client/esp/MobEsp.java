@@ -1,6 +1,5 @@
 package dev.targethealth.client.esp;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.targethealth.client.Extras;
 import java.io.IOException;
 import java.io.Reader;
@@ -35,7 +34,7 @@ public final class MobEsp implements ClientModInitializer {
             "normal_mimic", "silver_mimic", "mini_mimic");
 
     private static volatile boolean enabled = true;
-    private static volatile int range = 128;
+    private static final int range = 128; // as far as the game shows them
 
     @Override
     public void onInitializeClient() {
@@ -45,35 +44,22 @@ public final class MobEsp implements ClientModInitializer {
                         .executes(c -> {
                             toggle();
                             return changed(c.getSource(), "Mob ESP " + (enabled ? "on" : "off"));
-                        })
-                        .then(ClientCommands.literal("range").then(ClientCommands.argument("blocks", IntegerArgumentType.integer(8, 128))
-                                .executes(c -> {
-                                    setRange(IntegerArgumentType.getInteger(c, "blocks"));
-                                    return changed(c.getSource(), "Mob ESP range: " + range + " blocks");
-                                })))));
+                        })));
     }
 
 public static boolean enabled() { return enabled; }
-
-public static int range() { return range; }
 
 public static void toggle() {
     enabled = !enabled;
     save();
 }
 
-public static void setRange(int blocks) {
-    blocks = Math.clamp(blocks, 8, 128);
-    if (blocks == range) return;
-    range = blocks;
-    save();
-}
 
 /** Outline colour for this entity, or 0 to leave it alone. */
     public static int color(Entity e) {
-        String path = enabled && !Extras.off(Extras.killEsp) ? modelOf(e) : null;
+        String path = enabled && !Extras.hidden(Extras.killEsp) ? modelOf(e) : null;
         int color = path == null ? 0 : colorOf(path);
-        if (color == 0) return 0;
+        if (color == 0 || !(color == BOSS ? Extras.bossOutline : Extras.mobOutline)) return 0;
         var self = Minecraft.getInstance().player;
         return self != null && self.distanceToSqr(e) <= (double) range * range ? color : 0;
     }
@@ -111,7 +97,6 @@ public static String mobOf(Entity e) {
             Properties p = new Properties();
             p.load(in);
             enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
-            range = Math.clamp(Integer.parseInt(p.getProperty("range", "128")), 8, 128);
         } catch (IOException | IllegalArgumentException e) {
             LoggerFactory.getLogger("targethealth").warn("Could not read mob ESP settings, using defaults", e);
         }
@@ -120,7 +105,6 @@ public static String mobOf(Entity e) {
     private static void save() {
         Properties p = new Properties();
         p.setProperty("enabled", String.valueOf(enabled));
-        p.setProperty("range", String.valueOf(range));
         try (Writer out = Files.newBufferedWriter(file())) {
             p.store(out, null);
         } catch (IOException e) {

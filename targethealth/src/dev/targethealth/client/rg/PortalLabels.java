@@ -226,7 +226,7 @@ public final class PortalLabels {
     /** On Ravengard's own full map, while the player list key is held. The custom map calls draw itself. */
     public static void drawFullMap(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
-        if (!Extras.portalLabels || fullMap.isEmpty() || !client.options.keyPlayerList.isDown() || client.gui.screen() instanceof MapScreen) {
+        if (!Extras.graphics || !Extras.portalLabels || fullMap.isEmpty() || !client.options.keyPlayerList.isDown() || client.gui.screen() instanceof MapScreen) {
             return;
         }
         graphics.nextStratum();
@@ -235,7 +235,7 @@ public final class PortalLabels {
 
     /** Small and at the lower right of the circle, so the number isn't in the way. */
     public static void draw(GuiGraphicsExtractor graphics, CustomMap.View view, boolean full) {
-        if (!Extras.portalLabels) {
+        if (!Extras.graphics || !Extras.portalLabels) {
             return;
         }
         for (Marker marker : fullMap) {
