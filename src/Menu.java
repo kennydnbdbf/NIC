@@ -551,7 +551,7 @@ public final class Menu extends Screen {
   wither(h,a);
   h.text("NECRONISCOOL",94,24,23,true,fg);
   double badge=108+Hd.width("NECRONISCOOL",23,true);
-  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("4.5.1",badge+32,29,15,true,a);
+  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("1.0.0",badge+32,29,15,true,a);
   if(theme==4)for(int i=0;i<6;i++){
    double x=420+27*i,y=22+(i*17)%23;
    h.rect(x,0,1.5,y,0x99ffce89);h.round(x-5,y,12,12,6,i%2==0?a:0xff9aefbd);
