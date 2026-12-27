@@ -28,6 +28,7 @@ public final class Tracker  {
   session.receive(raw,m.getUser().getName(),now);
  }
  public static void register(){
+  net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Pearls::tick);
   ClientReceiveMessageEvents.GAME.register(Tracker::incoming);
   ClientReceiveMessageEvents.GAME_CANCELED.register(Tracker::incoming);
   ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->session.leave());

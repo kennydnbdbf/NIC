@@ -20,6 +20,8 @@ public final class Prefs {
  static boolean floorLoot=true,floorMarker=true;
  // Ranges are always the maximum now. A saved 0 used to mean off.
  static boolean off(Properties p,String key){return "0".equals(p.getProperty(key));}
+ public static boolean pearls,pearlTimer;
+ public static int pearlThreshold=8,pearlDelay=5;
  static int fluxVolume=55;
  static final Path file=Path.of("config","snowrainplus.properties");
  static {load();}
@@ -38,6 +40,10 @@ public final class Prefs {
    Combat.load(p);Handling.load(p);fluxVolume=Alerts.number(p,"flux.volume",55,0,100);
    LastHit.enabled=Boolean.parseBoolean(p.getProperty("target.damage","true"));
    Loot.load(p);
+   pearls=Boolean.parseBoolean(p.getProperty("kuudra.pearls","false"));
+   pearlTimer=Boolean.parseBoolean(p.getProperty("kuudra.pearlTimer","false"));
+   pearlThreshold=Alerts.number(p,"kuudra.pearlThreshold",8,0,15);
+   pearlDelay=Alerts.number(p,"kuudra.pearlDelay",5,1,60);
    nic.kuudra.Tracker.party=Boolean.parseBoolean(p.getProperty("kuudra.party","true"));
    ping=Boolean.parseBoolean(p.getProperty("ping","true"));tps=Boolean.parseBoolean(p.getProperty("tps","true"));
    Alerts.load(p);
@@ -101,7 +107,11 @@ public final class Prefs {
    p.setProperty("target.damage",""+LastHit.enabled);
    p.setProperty("loot.auto",""+(Loot.mode==Loot.Mode.AUTO));
    p.setProperty("smartLoot",""+(Loot.mode==Loot.Mode.SMART));
-   p.setProperty("lootButton",""+Loot.button);p.setProperty("kuudra.party",""+nic.kuudra.Tracker.party);
+   p.setProperty("lootButton",""+Loot.button);p.setProperty("kuudra.pearls",""+pearls);
+   p.setProperty("kuudra.pearlTimer",""+pearlTimer);
+   p.setProperty("kuudra.pearlThreshold",""+pearlThreshold);
+   p.setProperty("kuudra.pearlDelay",""+pearlDelay);
+   p.setProperty("kuudra.party",""+nic.kuudra.Tracker.party);
    p.setProperty("ping",""+ping);p.setProperty("tps",""+tps);
    p.setProperty("zoom.key",""+Zoom.key);p.setProperty("zoom.base",""+Zoom.base);
    p.setProperty("zoom.smooth",""+Zoom.smooth);p.setProperty("zoom.scroll",""+Zoom.scroll);

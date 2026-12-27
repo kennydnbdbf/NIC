@@ -18,7 +18,7 @@ public final class Menu extends Screen {
  record Spot(String title,double x,double y,double w,double h){}
  static final int FINDER=22,SIDE=216,PIC=480,TOP=76;
  static final int[] order={0,6,21,2,20,3,7,1,8,5,4};
- static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={6,14};
+ static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={6,14,24};
  static final String[] ravenNames={"ESP","Chests","Loot","Alerts","Roster","Combat","Map","Bars","Killswitch","Finder","Salvage"};
  static final int[] headings={0,3,8};
  static final String[] headingNames={"GAME MODES","DISPLAY","INPUT"};
@@ -38,11 +38,11 @@ public final class Menu extends Screen {
  int tab;
  double scroll;
  boolean ratioDrag;
- final double[] positions=new double[24];
+ final double[] positions=new double[25];
  int page(){return tab;}
  static String category(int id){
   return switch(id){
-   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case 6->"Death Tracker";case 14->"Waypoints";case 5->"Commands";case 7->"Zoom";case 8->"Chat";case 9->"Chests";case 10->"Loot";
+   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case 6->"Death Tracker";case 14->"Waypoints";case 24->"Pearls";case 5->"Commands";case 7->"Zoom";case 8->"Chat";case 9->"Chests";case 10->"Loot";
    case 11->"Alerts";case 15->"Player list";case 16->"Combat";case 17->"Map";case 18->"Health bars";case 19->"Killswitch";case 20->"Graphics";case 21->"Snowtris";
    case FINDER->"Material finder";case 23->"Salvage";default->"";
   };
@@ -196,6 +196,10 @@ public final class Menu extends Screen {
   if((tab==11||tab==6||tab==16||flat())&&++updates%10==0)dirty=true;
  }
  void kuudra(){
+  add(24,"Auto GFS","Kuudra only. Automated commands may violate Hypixel rules.",pearls,()->pearls=!pearls);
+  add(24,"Refill mode","Get only the missing pearls from sacks, up to 16 total.",pearlTimer?"Timer":"Threshold",()->pearlTimer=!pearlTimer);
+  add(24,"Pearl threshold","Threshold mode: refill at or below this count.",pearlThreshold,()->{});
+  add(24,"Refill delay","Timer mode: seconds below 16 before refilling.",pearlDelay+" s",()->{});
   add(6,"Runs","Kuudra runs started this session",Tracker.runs(),()->{});
   add(6,"Runs restarted","New attempt after an unfinished run",Tracker.restarts(),()->{});
   add(6,"Runs failed","Runs ending in DEFEAT",Tracker.failures(),()->{});
@@ -212,16 +216,18 @@ public final class Menu extends Screen {
  String sliding;
  boolean slider(String name){
   return switch(name){
-   case "Heal below","Block duration","Clicks per second","First click delay","Random delay","Roster scale","Panel opacity","Row limit","Refresh interval","Minimum crowns","Health threshold","Pickup volume","Snowtris volume","ARR","DAS","DCD","SDF"->true;
+   case "Pearl threshold","Refill delay","Heal below","Block duration","Clicks per second","First click delay","Random delay","Roster scale","Panel opacity","Row limit","Refresh interval","Minimum crowns","Health threshold","Pickup volume","Snowtris volume","ARR","DAS","DCD","SDF"->true;
    default->false;
   };
  }
- int min(String name){return switch(name){case "SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Refresh interval"->2;default->0;};}
+ int min(String name){return switch(name){case "Refill delay","SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Refresh interval"->2;default->0;};}
  int max(String name){
-  return switch(name){case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->300;case "Panel opacity"->100;case "Row limit"->21;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Snowtris volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
+  return switch(name){case "Pearl threshold"->15;case "Refill delay"->60;case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->300;case "Panel opacity"->100;case "Row limit"->21;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Snowtris volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
  }
  int current(String name){
   return switch(name){
+   case "Pearl threshold"->pearlThreshold;
+   case "Refill delay"->pearlDelay;
    case "Heal below"->Combat.threshold;
    case "Block duration"->Combat.duration;
    case "Clicks per second"->Loot.cps;
@@ -245,6 +251,8 @@ public final class Menu extends Screen {
   if(Set.of("Roster scale","Panel opacity","Row limit","Refresh interval").contains(name))Roster.dirty=true;
   int n=Math.clamp(value,min(name),max(name));
   switch(name){
+   case "Pearl threshold"->pearlThreshold=n;
+   case "Refill delay"->pearlDelay=n;
    case "Heal below"->Combat.threshold=n;
    case "Block duration"->Combat.duration=n;
    case "Clicks per second"->Loot.cps=n;
@@ -442,7 +450,7 @@ public final class Menu extends Screen {
   add(7,"Scroll to adjust","Use the wheel while zoomed",Zoom.scroll,()->Zoom.scroll=!Zoom.scroll);
   add(7,"Smooth transition","Ease in and out of zoom",Zoom.smooth,()->Zoom.smooth=!Zoom.smooth);
   add(7,"Scale sensitivity","Reduce mouse movement as you zoom",Zoom.slow,()->Zoom.slow=!Zoom.slow);
-  if(tab==6||tab==14||flat())kuudra();
+  if(in(kuudraTabs,tab)||flat())kuudra();
   if(flat()&&matches("Ravengard Material finder crafting materials"))
    add(22,"Material finder","Find salvage sources","Open",()->navigate(22));
   clampScroll();
@@ -551,7 +559,7 @@ public final class Menu extends Screen {
   wither(h,a);
   h.text("NECRONISCOOL",94,24,23,true,fg);
   double badge=108+Hd.width("NECRONISCOOL",23,true);
-  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("1.0.0",badge+32,29,15,true,a);
+  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("1.1.0",badge+32,29,15,true,a);
   if(theme==4)for(int i=0;i<6;i++){
    double x=420+27*i,y=22+(i*17)%23;
    h.rect(x,0,1.5,y,0x99ffce89);h.round(x-5,y,12,12,6,i%2==0?a:0xff9aefbd);

@@ -56,14 +56,18 @@ public final class Waypoints {
    if(book.points.get(p.id())==p)m.gui.setScreen(new WaypointEditor(p,deleting));
   }
   if(++ticks%10!=0||book.points.isEmpty()||!book.enabled)return;
+  if(inHollow(m))seen=Math.max(seen,System.nanoTime()+5000000000L);
+ }
+ static boolean inHollow(Minecraft m){
   var board=m.level.getScoreboard();
   var obj=board.getDisplayObjective(DisplaySlot.SIDEBAR);
-  if(obj==null)return;
+  if(obj==null)return false;
   for(var entry:board.listPlayerScores(obj)){
    if(entry.isHidden())continue;
    String text=PlayerTeam.formatNameForTeam(board.getPlayersTeam(entry.owner()),entry.ownerName()).getString();
-   if(location(text)||(entry.display()!=null&&location(entry.display().getString()))){seen=Math.max(seen,System.nanoTime()+5000000000L);break;}
+   if(location(text)||(entry.display()!=null&&location(entry.display().getString())))return true;
   }
+  return false;
  }
  static BlockPos target(Minecraft m){
   HitResult hit=m.player.pick(100,1,false);
