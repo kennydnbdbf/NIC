@@ -4,7 +4,8 @@ import java.util.Properties;
 public final class Prefs {
  public static boolean copyChat=true,copyFeedback=true;
  public static boolean align=true,enabled, allies=true, invisible=true;
- public static int range=64,corpseRange=64,lootRange=32,theme=4,menuKey,espKey;
+ public static final int range=128,corpseRange=128,lootRange=128;
+ public static int theme=4,menuKey,espKey;
  public static boolean valid(int k){return k>0&&k<512&&k!=41&&k!=42&&k!=76&&!(k>=58&&k<=69)&&!(k>=104&&k<=115);}
  static int binding(Properties p,String id){
   try{int k=Integer.parseInt(p.getProperty(id,"0"));return valid(k)?k:0;}catch(NumberFormatException e){return 0;}
@@ -16,16 +17,17 @@ public final class Prefs {
  public static boolean corpseName(String s){return CORPSE.matcher(s).find();}
  public static int tint(boolean dead){return dead?(Prefs.dead?Palette.CORPSE.rgb:0):(alive?Palette.ALIVE.rgb:0);}
  static int rosterKey=com.mojang.blaze3d.platform.InputConstants.KEY_H,rosterMenu;
- static boolean portals; static int portalRange=64;
+ static boolean portals; static final int portalRange=128;
  static boolean floorLoot=true,floorMarker=true;
- static int distance(Properties p,String key,int fallback){return Alerts.number(p,key,fallback,0,128);}
+ // Ranges are always the maximum now. A saved 0 used to mean off.
+ static boolean off(Properties p,String key){return "0".equals(p.getProperty(key));}
  static int fluxVolume=55;
  static final Path file=Path.of("config","snowrainplus.properties");
  static {load();}
  static void load(){
   Path src=Files.exists(file)?file:file.resolveSibling("ravenoutline.properties");if(!Files.exists(src))return;
   try(var in=Files.newInputStream(src)){
-   Properties p=new Properties();p.load(in); Chests.radius=distance(p,"chestRadius",64);
+   Properties p=new Properties();p.load(in);
    menuKey=binding(p,"menuKey");espKey=binding(p,"espKey");if(menuKey==espKey)espKey=0;
     alive=Boolean.parseBoolean(p.getProperty("alive",Boolean.toString(alive))); dead=Boolean.parseBoolean(p.getProperty("dead",Boolean.toString(dead))); right=Boolean.parseBoolean(p.getProperty("right",Boolean.toString(right))); timer=Boolean.parseBoolean(p.getProperty("timer",Boolean.toString(timer))); coords=Boolean.parseBoolean(p.getProperty("coords",Boolean.toString(coords))); fps=Boolean.parseBoolean(p.getProperty("fps",Boolean.toString(fps))); hud=Boolean.parseBoolean(p.getProperty("hud",Boolean.toString(hud)));
    allies=Boolean.parseBoolean(p.getProperty("allies","true"));
@@ -44,7 +46,6 @@ public final class Prefs {
    Loot.cps=Alerts.number(p,"loot.cps",8,1,20);
    Loot.randomDelay=Alerts.number(p,"loot.random",0,0,500);
    Loot.firstDelay=Alerts.number(p,"loot.first",150,0,500);
-   portalRange=Alerts.number(p,"portalRange",64,0,128);
    portals=Boolean.parseBoolean(p.getProperty("portals","false"));
    Loot.minimum=Alerts.number(p,"loot.minimum",0,0,100);
    Loot.takeCraftingMaterials=Boolean.parseBoolean(p.getProperty("loot.takeCraftingMaterials",p.getProperty("loot.unpriced","false")));
@@ -74,9 +75,11 @@ public final class Prefs {
    copyChat=Boolean.parseBoolean(p.getProperty("chat.copy","true"));
    copyFeedback=Boolean.parseBoolean(p.getProperty("chat.feedback","true"));
    floorMarker=Boolean.parseBoolean(p.getProperty("floorMarker","true"));
-   floorLoot=Boolean.parseBoolean(p.getProperty("floorLoot","true"));lootRange=distance(p,"lootRange",32);
-   range=distance(p,"range",64);
-   corpseRange=distance(p,"corpseRange",range);
+   floorLoot=Boolean.parseBoolean(p.getProperty("floorLoot","true"));if(off(p,"lootRange"))floorLoot=false;
+   if(off(p,"range"))alive=false;
+   if(off(p,"corpseRange"))dead=false;
+   if(off(p,"portalRange"))portals=false;
+   if(off(p,"chestRadius"))Chests.enabled=false;
    Opened.hide=Boolean.parseBoolean(p.getProperty("opened.hide","true"));
    Loot.override=Boolean.parseBoolean(p.getProperty("loot.override","true"));
    Loot.tier=Tier.setting(p.getProperty("loot.tier","RARE"));
@@ -87,9 +90,8 @@ public final class Prefs {
  public static void save(){
   try{Files.createDirectories(file.getParent());
    Properties p=new Properties();
-   p.setProperty("chestRadius",""+Chests.radius);
    p.setProperty("menuKey",""+menuKey);p.setProperty("espKey",""+espKey);
-   p.setProperty("theme",""+theme);p.setProperty("range",""+range);
+   p.setProperty("theme",""+theme);
    p.setProperty("hud",""+hud);p.setProperty("fps",""+fps);p.setProperty("timer",""+timer);
    p.setProperty("coords",""+coords);p.setProperty("align",""+align);
    p.setProperty("alive",""+alive);p.setProperty("dead",""+dead);
@@ -106,9 +108,8 @@ public final class Prefs {
    p.setProperty("zoom.smooth",""+Zoom.smooth);p.setProperty("zoom.scroll",""+Zoom.scroll);
    p.setProperty("chat.copy",""+copyChat);p.setProperty("chat.feedback",""+copyFeedback);
    p.setProperty("floorMarker",""+floorMarker);
-   p.setProperty("zoom.slow",""+Zoom.slow);p.setProperty("floorLoot",""+floorLoot);p.setProperty("lootRange",""+lootRange);
+   p.setProperty("zoom.slow",""+Zoom.slow);p.setProperty("floorLoot",""+floorLoot);
    Alerts.save(p);
-   p.setProperty("corpseRange",""+corpseRange);
    p.setProperty("opened.hide",""+Opened.hide);
    p.setProperty("loot.override",""+Loot.override);
    p.setProperty("loot.tier",Loot.tier.name());
@@ -118,7 +119,6 @@ public final class Prefs {
    p.setProperty("loot.cps",""+Loot.cps);
    p.setProperty("loot.random",""+Loot.randomDelay);
    p.setProperty("loot.first",""+Loot.firstDelay);
-   p.setProperty("portalRange",""+portalRange);
    p.setProperty("portals",""+portals);
    p.setProperty("loot.minimum",""+Loot.minimum);
    p.setProperty("loot.takeCraftingMaterials",""+Loot.takeCraftingMaterials);

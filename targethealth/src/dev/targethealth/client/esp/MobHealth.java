@@ -64,7 +64,7 @@ public final class MobHealth implements ClientModInitializer, HudElement {
     private void tick(Minecraft mc) {
         if (mc.level != level) { level = mc.level; tracks.clear(); shown = List.of(); hidden = Set.of(); }
         LocalPlayer self = mc.player;
-        if (!Extras.mobHp || Extras.off(Extras.killHp) || self == null || mc.level == null) { shown = List.of(); hidden = Set.of(); return; }
+        if (!Extras.mobHp || Extras.hidden(Extras.killHp) || self == null || mc.level == null) { shown = List.of(); hidden = Set.of(); return; }
         if (++ticks % 5 != 0) return;
 
         Map<LivingEntity, String> found = new LinkedHashMap<>();
@@ -182,7 +182,7 @@ static String pretty(String mob) {
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer self = mc.player;
-        if (!Extras.mobHp || Extras.off(Extras.killHp) || self == null || mc.level != level) return;
+        if (!Extras.mobHp || Extras.hidden(Extras.killHp) || self == null || mc.level != level) return;
         float partialTick = delta.getGameTimeDeltaPartialTick(true);
         for (LivingEntity body : shown) {
             Track t = tracks.get(body.getId());

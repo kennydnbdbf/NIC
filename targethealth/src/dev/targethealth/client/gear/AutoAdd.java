@@ -109,8 +109,8 @@ public final class AutoAdd implements ClientModInitializer {
 
     private void refresh(Minecraft mc) {
         GearRules.Mode mode = mode(screen);
-        button.visible = mode != null;
-        if (mode == null) return;
+        button.visible = mode != null && Extras.graphics && Extras.addButtons;
+        if (!button.visible) return;
         button.active = batch == null;
         String text = batch != null ? batch.text() : note != null ? note : LABELS.get(mode == GearRules.Mode.SALVAGE ? 0 : 1);
         int width = mc.font.width(text);

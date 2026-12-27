@@ -110,9 +110,11 @@ public final class RareMobs implements ClientModInitializer, HudElement {
         String detail = Math.round(me.distanceTo(at)) + "m " + COMPASS[sector];
         String where = Math.round(Math.floor(at.x)) + ", " + Math.round(Math.floor(at.y)) + ", " + Math.round(Math.floor(at.z));
         LoggerFactory.getLogger("targethealth").info("Rare creature: {} {} at {}", name, detail, where);
-        mc.gui.hud.setTimes(3, 50, 10);
-        mc.gui.hud.setSubtitle(Component.literal(detail));
-        mc.gui.hud.setTitle(Component.literal(name + "!").withColor(GOLD & 0xFFFFFF));
+        if (Extras.graphics && Extras.rareTitle) {
+            mc.gui.hud.setTimes(3, 50, 10);
+            mc.gui.hud.setSubtitle(Component.literal(detail));
+            mc.gui.hud.setTitle(Component.literal(name + "!").withColor(GOLD & 0xFFFFFF));
+        }
         mc.player.sendSystemMessage(Component.literal("[Rare] " + name + ": " + detail + " at " + where).withColor(GOLD & 0xFFFFFF));
         if (Extras.rareSound) mc.player.playSound(SoundEvents.BELL_BLOCK, 1, 1);
     }
@@ -121,13 +123,13 @@ public final class RareMobs implements ClientModInitializer, HudElement {
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer self = mc.player;
-        if (self == null || mc.level == null || mc.level != level || mc.gui.hud.isHidden() || !active()) return;
+        if (!Extras.graphics || self == null || mc.level == null || mc.level != level || mc.gui.hud.isHidden() || !active()) return;
         Vec3 me = self.getPosition(delta.getGameTimeDeltaPartialTick(true));
         for (Track t : tracks) {
             if (Extras.tracerRare && !Extras.off(Extras.killTracers)) Tracers.line(g, mc, t.pos.add(0, 0.5, 0), GOLD);
             String label = NAMES.get(t.id) + " " + Math.round(me.distanceTo(t.pos)) + "m"
                     + (ticks - t.seen > SCAN ? " (last seen)" : "");
-            marker(g, mc, t.pos.add(0, 1.5, 0), label);
+            if (Extras.rareMarker) marker(g, mc, t.pos.add(0, 1.5, 0), label);
         }
     }
 

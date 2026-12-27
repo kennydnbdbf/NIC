@@ -40,7 +40,7 @@ public final class TimerPanel {
 
     /** During the whole game, also before it starts. */
     public static boolean isShown() {
-        return (Extras.zoneTimer || Extras.portalTimer) && MapView.isAvailable();
+        return Extras.graphics && (Extras.zoneTimer || Extras.portalTimer) && MapView.isAvailable();
     }
 
     public static void draw(GuiGraphicsExtractor graphics) {

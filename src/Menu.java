@@ -7,71 +7,76 @@ import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.kast1ent.kastsize.*;
 import com.kast1ent.kastsize.client.KastSizeClient;
+import dev.targethealth.client.Extras;
 import java.util.*;
 import nic.kuudra.Tracker;
 import static snowrain.ui.Prefs.*;
 
+/** The /nic menu: pages on the left, a live preview in the middle, settings on the right. Drawn with Hd at the window's own pixels. */
 public final class Menu extends Screen {
  record Section(String name,Runnable children){}
  record Row(int tab,String title,String hint,String value,Runnable run,Section header,boolean child,String location){}
+ record Spot(String title,double x,double y,double w,double h){}
+ static final int FINDER=22,SIDE=184,PIC=480,TOP=48;
+ static final int[] order={0,17,16,10,9,FINDER,23,11,15,18,19,2,20,1,7,3,6,21,8,4};
+ static final int[] headings={0,11,16};
+ static final String[] headingNames={"Ravengard","Display","Other"};
+ static final Set<String> INFO=Set.of("Runs","Runs restarted","Runs failed","Wand cooldown","Weapon speed","Shield status","Chest filter");
  final Set<String> expanded=new HashSet<>();
  boolean inSection;
  int childPage=-1;
  List<Row> rows=new ArrayList<>();
- String[] tabs={"Ravengard","KastSize","HUD","Style","Controls","Commands","Kuudra","Zoom","Chat"};
- static final int[] order={0,6,2,3,7,1,8,5,4};
- static final int[] sideY={60,82,122,144,166,188,228,250,272};
- static final int[] pane={0,9,10,11,12,15,16,17};
- int tab,scroll,drag=-1;
- static final String[] kuudraPages={"Death Tracker","Waypoints"};
- static final int[] kuudraPanes={6,14};
- int kuudraPage;
- final int[] positions=new int[18];
- int page(){return tab==0?pane[section]:tab==6?kuudraPanes[kuudraPage]:tab;}
- String category(int id){
+ int tab;
+ double scroll;
+ boolean ratioDrag;
+ final double[] positions=new double[24];
+ int page(){return tab;}
+ static String category(int id){
   return switch(id){
-   case 15,16,17->"Ravengard / "+pages[id-10];
-   case 0,9,10,11,12->"Ravengard / "+pages[id==0?0:id-8];
-   case 6,14->"Kuudra / "+kuudraPages[id==6?0:1];
-   default->tabs[id];
+   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case 6->"Kuudra";case 7->"Zoom";case 8->"Chat";case 9->"Chests";case 10->"Loot";
+   case 11->"Alerts";case 15->"Player list";case 16->"Combat";case 17->"Map";case 18->"Health bars";case 19->"Killswitch";case 20->"Graphics";case 21->"Snowtris";
+   case FINDER->"Material finder";case 23->"Salvage";default->"";
   };
  }
  void navigate(int destination){
-  if(!flat())positions[page()]=scroll;
+  if(!flat())positions[tab]=scroll;
   tab=destination;
-  for(int i=0;i<pane.length;i++)if(pane[i]==destination){tab=0;section=i;}
-  for(int i=0;i<kuudraPanes.length;i++)if(kuudraPanes[i]==destination){tab=6;kuudraPage=i;}
-  search.setValue("");scroll=positions[page()];dirty=true;
+  if(search!=null)search.setValue("");
+  query="";scroll=positions[tab];dirty=true;
+  if(tab==FINDER)Finder.open();
  }
  void reveal(Row result){
   String prefix=category(result.tab)+" / ";
   if(result.location.startsWith(prefix))expanded.add(result.location.substring(prefix.length()));
   navigate(result.tab);collect();
-  for(int i=0;i<rows.size();i++)if(rows.get(i).title.equals(result.title)){
-   scroll=Math.clamp(i-1,0,Math.max(0,rows.size()-6));break;
+  double y=0;
+  for(Row r:rows){
+   if(r.title.equals(result.title)){scroll=y-60;break;}
+   y+=height(r);
   }
+  flash=result.title;flashUntil=System.nanoTime()+1_200_000_000L;clampScroll();
  }
- int pathRight(Row r){return slider(r.title)?382:412;}
- String pathLabel(Row r){
-  int space=pathRight(r)-144-font.width(r.title);
-  if(space<38)return "";
-  String path=font.width(r.location)<=space?r.location:category(r.tab);
-  return font.plainSubstrByWidth(path,space);
+ /** Opens the setting a part of the preview stands for. */
+ void jump(String title){
+  String before=query;query=title;dirty=true;collect();
+  Row found=null;
+  for(Row r:rows)if(r.title.equals(title)||found==null&&r.location.endsWith(" / "+title))found=r;
+  query=before;dirty=true;
+  if(found!=null)reveal(found);
  }
- boolean overPath(Row r,int y){
-  if(!flat())return false;
-  int width=font.width(pathLabel(r));
-  return width>0&&hit(pathRight(r)-width-3,y+1,width+6,13);
- }
+ String flash="";
+ long flashUntil;
  boolean searching,scrollDragging;
- int thumbOffset;
+ double grab;
  String groupName="";
  boolean flat(){return !query.isEmpty();}
  String query="";
- final int white=0xfffaf5ff,muted=0xffb3a5c4;
- int mx,my;
- double scale;
- GuiGraphicsExtractor g;
+ double mx,my,scale=1;
+ int left,top;
+ final Hd view=new Hd(),picture=new Hd();
+ final List<Spot> spots=new ArrayList<>();
+ boolean paint=true;
+ int hovered;
  public Menu(){super(Component.literal("NECRONISCOOL"));}
  public boolean isPauseScreen(){return false;}
  void add(int i,String t,String h,Object v,Runnable r){
@@ -117,30 +122,19 @@ public final class Menu extends Screen {
   }
   scroll=0;dirty=true;
  }
- void arrow(int x,int y,boolean open,int color){
-  for(int i=0;i<5;i++){
-   if(open)g.fill(x-4+i,y-2+i,x+5-i,y-1+i,color);
-   else g.fill(x-2+i,y-4+i,x-1+i,y+5-i,color);
-  }
- }
- int listening,section,editing=-1;
+ int listening,editing=-1;
  boolean dirty=true;
- static final String[] pages={"ESP","Chests","Loot","Alerts","Misc","Roster","Combat","Map"};
- static final int[] edges={124,151,192,223,262,292,333,376,401};
- int tabX(int i){return tab==0?edges[i]:124+i*88;}
- int tabWidth(int i){return tabX(i+1)-tabX(i)-2;}
  static final String[] themes={"Orchid","Glacier","Iris","Mint","Christmas"};
  EditBox search,editor;
  protected void init(){
-  dirty=true;searching=false;
-  editing=-1;
-  editor=addWidget(new EditBox(font,144,0,215,12,Component.literal("Edit text")));
-  editor.setBordered(false);editor.setEditable(true);editor.visible=false;
-  search=addWidget(new EditBox(font,241,16,148,12,Component.literal("Search settings")));
-  search.setBordered(false);search.setMaxLength(64);search.setValue(query);
+  dirty=true;searching=false;editing=-1;
+  // Only for typing: the menu draws their text itself
+  editor=new EditBox(font,0,0,400,12,Component.literal("Edit text"));
+  search=new EditBox(font,0,0,400,12,Component.literal("Search settings"));
+  search.setMaxLength(64);search.setValue(query);
   search.setResponder(v->{
-   if(query.isEmpty()&&!v.isBlank())positions[page()]=scroll;
-   query=v.strip();scroll=query.isEmpty()?positions[page()]:0;dirty=true;
+   if(query.isEmpty()&&!v.isBlank())positions[tab]=scroll;
+   query=v.strip();scroll=query.isEmpty()?positions[tab]:0;dirty=true;
   });
  }
  boolean matches(String text){
@@ -151,7 +145,6 @@ public final class Menu extends Screen {
  }
  void edit(int id){
   editing=id;searching=false;listening=0;
-  editor.visible=true;
   editor.setMaxLength(id==4?32:id==3?64:256);
   editor.setValue(id==4?Pickup.title:id==3?Alerts.title:ChatKeys.messages[id]);
   setFocused(editor);editor.setFocused(true);
@@ -159,7 +152,7 @@ public final class Menu extends Screen {
  }
  void cancelEdit(){
   if(editing<0)return;
-  editing=-1;editor.visible=false;editor.setFocused(false);setFocused(null);dirty=true;
+  editing=-1;editor.setFocused(false);setFocused(null);dirty=true;
  }
  void commit(){
   String value=editor.getValue();
@@ -180,13 +173,15 @@ public final class Menu extends Screen {
  String notice="";
  void bind(int id,String name,String hint,int code){
   String key=id==3?KastSizeClient.menuKey().getTranslatedKeyMessage().getString():code==0?"Unbound":InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().getString();
-  add(id>=8?15:id==2?0:id==7?7:id>=4?5:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":font.plainSubstrByWidth(key,91),()->{listening=id;notice="";});
+  add(id>=8?15:id==2?0:id==7?7:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":key,()->{listening=id;notice="";});
  }
  long confirmReset;
  int updates;
  @Override public void tick(){
   super.tick();
-  if(((tab==0&&pane[section]==11)||tab==6||flat())&&++updates%10==0)dirty=true;
+  if(searching||editing>=0||!flash.isEmpty())paint=true;
+  if(System.nanoTime()>flashUntil)flash="";
+  if((tab==11||tab==6||tab==16||flat())&&++updates%10==0)dirty=true;
  }
  void kuudra(){
   add(6,"Runs","Kuudra runs started this session",Tracker.runs(),()->{});
@@ -196,8 +191,8 @@ public final class Menu extends Screen {
   add(6,"Reset session","Clear run and death totals",confirmReset>System.nanoTime()?"Confirm reset":"Reset",()->{
    long now=System.nanoTime();if(confirmReset>now){Tracker.reset();confirmReset=0;}else confirmReset=now+3000000000L;
   });
-  add(14,"Waypoints","Highlight saved blocks in Kuudra",nic.kuudra.Waypoints.enabled(),nic.kuudra.Waypoints::toggle);
-  add(14,"Manage waypoints","Add, edit, delete or preview  /  "+nic.kuudra.Waypoints.size()+" saved","Open",()->nic.kuudra.Waypoints.manage(this));
+  add(6,"Waypoints","Highlight saved blocks in Kuudra",nic.kuudra.Waypoints.enabled(),nic.kuudra.Waypoints::toggle);
+  add(6,"Manage waypoints","Add, edit, delete or preview  /  "+nic.kuudra.Waypoints.size()+" saved","Open",()->nic.kuudra.Waypoints.manage(this));
  }
  void color(int page,Palette target){
   add(page,target.label+" color","Open color wheel or enter a hex code",target.hex(),()->target.open(this));
@@ -205,82 +200,58 @@ public final class Menu extends Screen {
  String sliding;
  boolean slider(String name){
   return switch(name){
-   case "Heal below","Block duration","Portal range","Clicks per second","First click delay","Random delay","Roster scale","Panel opacity","Row limit","Nearby distance","Refresh interval","Player range","Chest range","Corpse range","Loot range","Minimum crowns","Health threshold","Pickup volume","Flux volume","ARR","DAS","DCD","SDF"->true;
+   case "Heal below","Block duration","Clicks per second","First click delay","Random delay","Roster scale","Panel opacity","Row limit","Refresh interval","Minimum crowns","Health threshold","Pickup volume","Snowtris volume","ARR","DAS","DCD","SDF"->true;
    default->false;
   };
  }
- int min(String name){return switch(name){case "SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Portal range"->0;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Nearby distance"->1;case "Refresh interval"->2;default->0;};}
+ int min(String name){return switch(name){case "SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Refresh interval"->2;default->0;};}
  int max(String name){
-  return switch(name){case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Portal range"->128;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->300;case "Panel opacity"->100;case "Row limit"->21;case "Nearby distance"->128;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Flux volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
+  return switch(name){case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->300;case "Panel opacity"->100;case "Row limit"->21;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Snowtris volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
  }
  int current(String name){
   return switch(name){
    case "Heal below"->Combat.threshold;
    case "Block duration"->Combat.duration;
-   case "Portal range"->portalRange;
    case "Clicks per second"->Loot.cps;
    case "First click delay"->Loot.firstDelay;
    case "Random delay"->Loot.randomDelay;
    case "Roster scale"->Math.round(Roster.cfg.scale*100);
    case "Panel opacity"->Roster.cfg.backgroundOpacity;
    case "Row limit"->Roster.cfg.maxRows;
-   case "Nearby distance"->Roster.cfg.nearbyRange;
    case "Refresh interval"->Roster.cfg.refreshTicks;
    case "Minimum crowns"->Loot.minimum;
    case "ARR"->Handling.arr;
    case "DAS"->Handling.das;
    case "DCD"->Handling.dcd;
    case "SDF"->Handling.sdf;
-   case "Flux volume"->fluxVolume;
+   case "Snowtris volume"->fluxVolume;
    case "Pickup volume"->Pickup.volume;
-   case "Player range"->range;
-   case "Corpse range"->corpseRange;
-   case "Chest range"->Chests.radius;
-   case "Loot range"->lootRange;
    default->Math.min(Alerts.hp,Alerts.maximum());
   };
  }
  void updateSlider(String name,int value){
-  if(Set.of("Roster scale","Panel opacity","Row limit","Nearby distance","Refresh interval").contains(name))Roster.dirty=true;
+  if(Set.of("Roster scale","Panel opacity","Row limit","Refresh interval").contains(name))Roster.dirty=true;
   int n=Math.clamp(value,min(name),max(name));
   switch(name){
    case "Heal below"->Combat.threshold=n;
    case "Block duration"->Combat.duration=n;
-   case "Portal range"->portalRange=n;
    case "Clicks per second"->Loot.cps=n;
    case "First click delay"->Loot.firstDelay=n;
    case "Random delay"->Loot.randomDelay=n;
    case "Roster scale"->Roster.cfg.scale=n/100f;
    case "Panel opacity"->Roster.cfg.backgroundOpacity=n;
    case "Row limit"->Roster.cfg.maxRows=n;
-   case "Nearby distance"->Roster.cfg.nearbyRange=n;
    case "Refresh interval"->Roster.cfg.refreshTicks=n;
    case "Minimum crowns"->Loot.minimum=n;
    case "ARR"->Handling.arr=n;
    case "DAS"->Handling.das=n;
    case "DCD"->Handling.dcd=n;
    case "SDF"->Handling.sdf=n;
-   case "Flux volume"->fluxVolume=n;
+   case "Snowtris volume"->fluxVolume=n;
    case "Pickup volume"->Pickup.volume=n;
-   case "Player range"->range=n;
-   case "Corpse range"->corpseRange=n;
-   case "Chest range"->Chests.radius=n;
-   case "Loot range"->lootRange=n;
    case "Health threshold"->Alerts.hp=n;
   }
   dirty=true;
- }
- void distanceRow(int page,String name){
-  add(page,name,"0 disables. Drag or scroll",current(name)+" blocks",()->{});
- }
- void slide(){updateSlider(sliding,min(sliding)+(int)Math.round((mx-289)*(max(sliding)-min(sliding))/165d));}
- static final int[][] icons={
-  {56,254,130,146,146,84,56,16},{68,254,146,254,124,84,84,68},
-  {255,129,129,129,255,24,60,0},{24,60,126,255,126,60,24,0},
-  {120,132,132,132,122,5,2,1},{255,129,165,165,129,255,0,0},
-  {255,129,189,129,255,32,64,0},{64,32,16,32,78,0,0,0},{255,129,213,129,189,129,255,0}};
- void icon(int i,int x,int y,int c){
-  for(int j=0;j<8;j++)for(int k=0;k<8;k++)if((icons[i][j]&(128>>k))!=0)g.fill(x+k,y+j,x+k+1,y+j+1,c);
  }
  void roster(){
   HudConfig c=Roster.cfg;
@@ -317,8 +288,7 @@ public final class Menu extends Screen {
    add(15,"Show eliminated","Cross out eliminated players",c.showEliminated,()->c.showEliminated=!c.showEliminated);
    add(15,"Eliminated last","Place eliminated players at the bottom",c.eliminatedLast,()->c.eliminatedLast=!c.eliminatedLast);
    add(15,"Filter tab entries","Skip non-player entries",c.hideFakeTabEntries,()->c.hideFakeTabEntries=!c.hideFakeTabEntries);
-   add(15,"Nearby only","Limit to loaded players in range",c.nearbyOnly,()->c.nearbyOnly=!c.nearbyOnly);
-   add(15,"Nearby distance","Applies with Nearby only",c.nearbyRange+" blocks",()->{});
+   add(15,"Nearby only","Hide players who are too far away to be loaded",c.nearbyOnly,()->c.nearbyOnly=!c.nearbyOnly);
   });
   group(15,"Equipment","Equipment","Armor, weapons and rarity colors",c.showGear,()->c.showGear=!c.showGear,()->{
    add(15,"Rarity colors","Tint each gear slot by rarity",c.rarityBackgrounds,()->c.rarityBackgrounds=!c.rarityBackgrounds);
@@ -336,7 +306,6 @@ public final class Menu extends Screen {
  }
  void ravengard(){
   group(0,"Player ESP","Player ESP","Highlights players and corpses",enabled,()->enabled=!enabled,()->{
-   distanceRow(0,"Player range");
    bind(2,"Toggle ESP","Key for player and corpse outlines",espKey);
    add(0,"Living players","Outline living players",alive,()->alive=!alive);
    add(0,"Invisible players","Include hidden players",invisible,()->invisible=!invisible);
@@ -344,20 +313,17 @@ public final class Menu extends Screen {
    color(0,Palette.ALIVE);color(0,Palette.TEAM);
   });
   group(0,"Corpse ESP","Corpses",enabled?"Outline bodies":"Requires Player ESP",dead,()->dead=!dead,()->{
-   distanceRow(0,"Corpse range");
    color(0,Palette.CORPSE);
   });
   group(0,"Chest ESP","Chest ESP","Highlights through walls",Chests.enabled,()->Chests.enabled=!Chests.enabled,()->{
-   distanceRow(0,"Chest range");
    color(0,Palette.CHEST);
   });
   group(0,"Floor loot ESP","Floor loot ESP","Highlights on floor and wall items",floorLoot,()->floorLoot=!floorLoot,()->{
-   distanceRow(0,"Loot range");
    add(0,"Show marker icon","Floor loot diamond only. Keep the outline.",floorMarker,()->floorMarker=!floorMarker);
    color(0,Palette.FLOOR);
   });
   group(0,"Escape portal ESP","Escape portal ESP","Highlight exit portals through walls",portals,()->portals=!portals,()->{
-   distanceRow(0,"Portal range");color(0,Palette.PORTAL);
+   color(0,Palette.PORTAL);
   });
   if(page()==15||flat())roster();
   group(9,"Looter filter","Looter filter","Minimum crowns",null,null,()->{
@@ -412,9 +378,9 @@ public final class Menu extends Screen {
    add(17,"Minimap size","Adjust Ravengard Plus map scale","Edit",()->MapOptions.size(this));
    add(17,"Map settings","Ravengard Plus center marker and opacity","Open",()->MapOptions.open(this));
   }
-  add(12,"Target health","Name, HP, bar, colors and position   /thp","Settings",()->minecraft.gui.setScreen(dev.targethealth.client.TargetHealthFeature.configScreen(this)));
-  add(12,"Last hit damage","Estimated HP lost below the target bar",LastHit.enabled,()->LastHit.enabled=!LastHit.enabled);
-  add(12,"Align hotbar and bars","Align health, stamina and item slots",align,()->align=!align);
+  add(18,"Target health","Name, HP, bar, colors and position   /thp","Settings",()->minecraft.gui.setScreen(dev.targethealth.client.TargetHealthFeature.configScreen(this)));
+  add(18,"Last hit damage","Estimated HP lost below the target bar",LastHit.enabled,()->LastHit.enabled=!LastHit.enabled);
+  add(18,"Align hotbar and bars","Align health, stamina and item slots",align,()->align=!align);
   group(11,"Health warning","Health alert","Warn once when HP falls below the limit",Alerts.enabled,()->Alerts.enabled=!Alerts.enabled,()->{
    add(11,"Health threshold","Drag or scroll to adjust",Math.min(Alerts.hp,Alerts.maximum())+" HP",()->{});
    add(11,"Alert title",Alerts.title,"Edit",()->edit(3));
@@ -435,8 +401,8 @@ public final class Menu extends Screen {
   add(1,"Aspect slider","Drag to set 1.00 to 3.00",String.format(Locale.ROOT,"%.2f",k.customAspect),()->{});
   add(1,"Disable camera shake","Steadier view during damage",k.disableCameraShake,()->k.disableCameraShake=!k.disableCameraShake);
   add(1,"Chat feedback","KastSize messages",k.showChatMessages,()->k.showChatMessages=!k.showChatMessages);
-  add(2,"Flux Sprint","Falling blocks  /  40-line sprint","Play",()->minecraft.gui.setScreen(new Flux(this)));
-  add(2,"Flux volume","Flux Sprint effects only. Set to 0 for silence.",fluxVolume+"%",()->{});
+  add(21,"Snowtris","Falling blocks  /  40-line sprint","Play",()->minecraft.gui.setScreen(new Flux(this)));
+  add(21,"Snowtris volume","Snowtris effects only. Set to 0 for silence.",fluxVolume+"%",()->{});
   Handling.rows(this);
   add(2,"Status bar","Compact in-game readout",hud,()->hud=!hud);
   add(2,"Frame rate","Frames per second",fps,()->fps=!fps);
@@ -456,7 +422,7 @@ public final class Menu extends Screen {
    final int n=i;
    String value=ChatKeys.messages[i];
    String show=value.isBlank()?"Click to enter a command or message":value;
-   add(5,"Message "+(i+1),show,"Edit",()->edit(n));
+   add(4,"Message "+(i+1),show,"Edit",()->edit(n));
    bind(4+i,"Shortcut "+(i+1),"Sends message "+(i+1)+" in game",ChatKeys.keys[i]);
   }
   bind(7,"Hold to zoom","Press a key to assign it",Zoom.key);
@@ -465,218 +431,282 @@ public final class Menu extends Screen {
   add(7,"Smooth transition","Ease in and out of zoom",Zoom.smooth,()->Zoom.smooth=!Zoom.smooth);
   add(7,"Scale sensitivity","Reduce mouse movement as you zoom",Zoom.slow,()->Zoom.slow=!Zoom.slow);
   if(tab==6||flat())kuudra();
-  scroll=Math.max(0,Math.min(scroll,rows.size()-6));
+  clampScroll();
  }
- boolean hit(int x,int y,int w,int h){return mx>=x&&my>=y&&mx<x+w&&my<y+h;}
- void box(int x,int y,int w,int h,int c){
-  g.fill(x+2,y,x+w-2,y+h,c);g.fill(x,y+2,x+2,y+h-2,c);g.fill(x+w-2,y+2,x+w,y+h-2,c);
+ double height(Row r){return slider(r.title)||r.title.equals("Aspect slider")?62:48;}
+ double panelX(){return Extras.previews?SIDE+PIC:SIDE;}
+ double panelW(){return Hd.W-panelX();}
+ static final int LIST=TOP+56,LISTH=Hd.H-LIST;
+ double total(){double sum=0;for(Row r:rows)sum+=height(r);return sum+12;}
+ void clampScroll(){scroll=Math.clamp(scroll,0,Math.max(0,total()-LISTH));}
+ static double sideY(int i){
+  double y=TOP+8;
+  for(int j=0;j<=i;j++)for(int h:headings)if(h==j)y+=24;
+  return y+i*28.2;
  }
- void text(String s,int x,int y,int c){g.text(font,s,x,y,c,false);}
+ boolean hit(double x,double y,double w,double h){return mx>=x&&my>=y&&mx<x+w&&my<y+h;}
  void at(double x,double y){
-  scale=Math.min(1.25,Math.min((width-8)/480d,(height-8)/304d));
-  scale=Math.max(.1,scale);mx=(int)((x-width*.5)/scale+240);my=(int)((y-height*.5)/scale+152);
+  var window=minecraft==null?null:minecraft.getWindow();
+  if(window==null)return;
+  int w=window.getWidth(),h=window.getHeight();
+  double was=scale;
+  scale=Math.max(.3,Math.min((w-8)/(double)Hd.W,(h-8)/(double)Hd.H));
+  if(scale!=was)dirty=true;
+  left=(int)((w-Hd.W*scale)/2);top=(int)((h-Hd.H*scale)/2);
+  mx=(x*window.getGuiScale()-left)/scale;my=(y*window.getGuiScale()-top)/scale;
  }
- public void extractRenderState(GuiGraphicsExtractor graphics,int x,int y,float dt){
-  at(x,y);collect();g=graphics;
-  g.fill(0,0,width,height,0x99060410);
-  var p=g.pose();p.pushMatrix();
-  try{
-   p.translate(width*.5f,height*.5f);p.scale((float)scale);p.translate(-240,-152);
-   int a=accent();boolean holiday=theme==4;int muted=holiday?0xffb3d4ca:this.muted;
-   box(-3,-3,486,310,0x66000000);box(-1,-1,482,306,holiday?0xff986546:0xff463252);
-   box(0,0,480,304,holiday?0xff081d19:0xff100c19);box(0,0,480,40,holiday?0xff6a172b:0xff191224);
-   if(holiday){
-    g.fill(2,39,478,40,a);
-    for(int i=0;i<5;i++){
-     int xx=141+i*10,yy=8+(i%3)*3;
-     g.fill(xx,0,xx+1,yy,0xffd69f6b);
-     box(xx-2,yy,6,6,i%2==0?0xffffda8d:0xff8ad9ad);
-    }
-   }
-   // Three heads, shoulders, ribs and a tapering spine.
-   g.fill(10,18,31,20,a);g.fill(19,15,22,32,a);
-   for(int i=0;i<3;i++){
-    int xx=8+i*9,yy=i==1?7:11;
-    g.fill(xx,yy,xx+7,yy+7,a);
-    g.fill(xx+1,yy+3,xx+3,yy+4,0xff130f19);g.fill(xx+4,yy+3,xx+6,yy+4,0xff130f19);
-    g.fill(14+i,21+i*3,27-i,23+i*3,a);
-   }
-   text("NECRONISCOOL",36,16,white);text("NIC",48+font.width("NECRONISCOOL"),16,a);
-   box(232,8,180,24,searching?0xff443054:(holiday?0xff400f1b:0xff0e0a16));
-   if(search.getValue().isEmpty()&&!searching){text("Search settings",241,16,muted);box(364,12,42,16,0x20ffffff);text("Ctrl F",369,16,white);}
-   else search.extractRenderState(g,mx,my,dt);
-   if(!search.getValue().isEmpty())text("x",398,16,white);
-   box(417,9,22,22,0x19ffffff);box(447,9,22,22,0x19ffffff);text("*",426,17,hit(414,6,30,28)?a:white);text("x",455,15,hit(444,6,32,28)?a:white);
-   g.fill(111,40,112,304,holiday?0xff23513f:0xff31253e);text("GAME MODES",13,48,muted);text("DISPLAY",13,108,muted);text("INPUT",13,214,muted);
-   for(int i=0;i<tabs.length;i++){
-    int y0=sideY[i];boolean active=order[i]==tab&&query.isEmpty();
-    if(active||hit(7,y0,97,21))box(7,y0,97,21,active?0x38000000|(a&0xffffff):(holiday?0xff234539:0xff251b32));
-    if(active)g.fill(7,y0+5,9,y0+16,a);
-    icon(i,14,y0+6,active?a:muted);text(tabs[order[i]],29,y0+7,active?a:white);
-   }
-   box(188,11,35,18,0x35000000);text("4.4.0",193,16,a);
-   String title=query.isEmpty()?tabs[tab].toUpperCase(Locale.ROOT):"RESULTS  "+rows.size();
-   if((tab==0||tab==6)&&!flat()){
-    String[] labels=tab==0?pages:kuudraPages;
-    int selected=tab==0?section:kuudraPage;
-
-    for(int i=0;i<labels.length;i++){
-     int xx=tabX(i),step=tabWidth(i)+2;
-     if(i==selected||hit(xx,47,step-2,19))box(xx,47,step-2,19,0x39000000|(a&0xffffff));
-     if(i==selected)g.fill(xx+3,65,xx+step-5,66,a);text(labels[i],xx+(step-2-font.width(labels[i]))/2,53,i==selected?a:muted);
-    }
-   }else{
-   box(124,48,font.width(title)+16,17,0x30000000|(a&0xffffff));text(title,132,53,a);}
-   String footer=saveError?"Save failed":"ESC  Close";
-   if(flat()&&!rows.isEmpty())text((scroll+1)+"-"+Math.min(scroll+6,rows.size())+" / "+rows.size(),294,53,muted);
-   if(tab==0&&!flat()&&!saveError){
-    String action=pageExpanded()?"Collapse":"Expand";
-    box(401,47,63,19,hit(401,47,63,19)?0x48000000|(a&0xffffff):0x22000000|(a&0xffffff));
-    text(action,433-font.width(action)/2,53,a);
-   }else text(footer,461-font.width(footer),53,saveError?0xffff6666:muted);
-   if(rows.isEmpty())text("No matching settings",132,88,muted);
-   for(int i=0;i<6&&scroll+i<rows.size();i++){
-    Row r=rows.get(scroll+i);int y0=72+i*37;
-    boolean disabled=materialLocked(r);
-    int left=r.child?132:124;
-    box(left,y0,466-left,34,!disabled&&hit(left,y0,466-left,34)?(holiday?0xff245340:0xff30223e):(holiday?0xff12362d:0xff1d162a));
-    if(r.child)g.fill(126,y0,127,y0+34,0x55000000|(a&0xffffff));
-    if(editing<0&&!overPath(r,y0)&&hit(left,y0,466-left,34)){
-     String tip=switch(r.title){
-      case "Ravengard Plus"->Loot.available?r.hint:"Download from Modrinth. Minecraft will ask before opening the link.";
-      case "Minimum crowns"->"Price per item. Scroll for steps of 1. Zero accepts any known price.";
-      case "Health threshold"->"Warn below this HP. Scroll for steps of 1. Recover to rearm.";
-      case "Alert title","Pickup text"->"Enter saves. Escape or clicking away cancels.";
-      case "Take crafting materials"->"Items without a crown price use the crafting material filter.";
-      case "Crafting material rarity"->disabled?"Enable Take crafting materials first.":"Minimum rarity for crafting materials only. Click to cycle.";
-      default->r.hint;
-     };
-     if(r.tab==8||r.tab==14||r.title.equals("Ravengard Plus")||r.title.equals("Show marker icon")||r.header!=null||r.child||r.title.equals("Chest ESP")||r.tab==11||r.tab==9||r.title.equals("Rarity override")||r.title.equals("Override rarity")||slider(r.title)||r.title.endsWith(" color")||r.title.startsWith("Alert ")||r.title.equals("Health alert")||r.title.equals("Sound choice")||r.title.equals("Take crafting materials")||r.title.equals("Crafting material rarity"))
-      g.setTooltipForNextFrame(Component.literal(tip),x,y);
-    }
-    int tx=left+10;
-    if(r.header!=null){
-     arrow(137,y0+16,expanded.contains(r.header.name),a);
-     tx=150;
-     text(r.header.name,tx,y0+5,white);
-     if(!r.header.name.equals(r.title))text(r.title,415-font.width(r.title),y0+5,white);
-    }else text(r.title,tx,y0+5,disabled?0xff929297:white);
-    if(flat()){
-     String where=pathLabel(r);
-     boolean hovering=overPath(r,y0);
-     text(where,pathRight(r)-font.width(where),y0+5,hovering?a:muted);
-     if(hovering)g.setTooltipForNextFrame(Component.literal("Go to "+r.location),x,y);
-    }
-    if(editingRow(r)){
-     editor.setX(tx);editor.setY(y0+19);
-     g.fill(tx-2,y0+16,tx+218,y0+31,0x66000000);
-     g.fill(tx-2,y0+30,tx+218,y0+31,a);
-     editor.extractRenderState(g,mx,my,dt);
-     text("Enter to save",453-font.width("Enter to save"),y0+13,a);
-     continue;
-    }
-    text(font.plainSubstrByWidth(r.tab==2&&r.child?r.hint.split("  ",2)[0]:r.hint,slider(r.title)?283-tx:r.header!=null?264:218),tx,y0+19,muted);
-    if(slider(r.title)){
-     int end=289+Math.round(165f*(current(r.title)-min(r.title))/Math.max(1,max(r.title)-min(r.title)));
-     text(r.value,453-font.width(r.value),y0+5,a);
-     g.fill(289,y0+23,455,y0+26,0xff514263);g.fill(289,y0+23,end,y0+26,a);box(end-3,y0+20,7,9,white);
-    }else if(r.value.equals("true")||r.value.equals("false")){
-     boolean on=r.value.equals("true");box(424,y0+10,30,14,on?a:0xff534760);box(on?442:426,y0+12,10,10,on?0xff152328:0xffd9dce6);
-    }else if(r.title.equals("Aspect slider")){
-     int end=358+(int)(48*(KastSize.getConfig().customAspect-1));
-     text(r.value,420,y0+5,a);g.fill(358,y0+23,455,y0+26,0xff514263);g.fill(358,y0+23,end,y0+26,a);box(end-3,y0+20,7,9,white);
-    }else{
-     if(!r.value.isBlank()&&font.width(r.value)<100){
-      box(446-font.width(r.value),y0+7,font.width(r.value)+14,20,0x28000000|(a&0xffffff));
-      if(r.value.length()==7&&r.title.endsWith(" color")&&r.value.startsWith("#"))box(430-font.width(r.value),y0+11,12,12,0xff000000|Integer.parseInt(r.value.substring(1),16));
-     }
-     text(r.value,453-font.width(r.value),y0+13,disabled?0xff929297:a);
-    }
-   }
-   if(rows.size()>6){
-    g.fill(470,72,474,291,0x40555566);
-    box(469,thumbTop(),6,29,a);
-   }
-  }finally{p.popMatrix();g=null;}
+ /** Which thing the mouse is on, so the picture is only drawn again when that changes. */
+ int under(){
+  for(int i=0;i<order.length;i++)if(hit(0,sideY(i),SIDE,28))return 1+i;
+  if(my<TOP)return mx>Hd.W-TOP?50:mx>Hd.W-368?51:mx>Hd.W-408?52:0;
+  if(!wide()&&my>=LIST){double y=LIST-scroll;for(int i=0;i<rows.size();i++){double h=height(rows.get(i));if(hit(panelX(),y,panelW(),h))return 100+i*4+(mx>Hd.W-170?1:0);y+=h;}}
+  for(int i=0;i<spots.size();i++){Spot s=spots.get(i);if(mx<panelX()&&hit(s.x,s.y,s.w,s.h))return 1000+i;}
+  return hit(Hd.W-130,TOP,130,56)?53:0;
  }
- int thumbTop(){return 72+scroll*190/(rows.size()-6);}
- void scrollToMouse(){
-  scroll=Math.round(Math.clamp(my-72-thumbOffset,0,190)*Math.max(0,rows.size()-6)/190f);
+ boolean wide(){return tab==FINDER&&!flat();}
+ public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float dt){
+  at(x,y);
+  boolean fresh=dirty;
+  collect();
+  int now=under();
+  if(fresh||paint||now!=hovered||wide()||sliding!=null||ratioDrag){hovered=now;paint=false;draw(fresh);}
+  g.fill(0,0,width,height,0xA0040608);
+  view.show(g,left,top);
+  if(now>=100&&now<1000){Row r=rows.get((now-100)/4);if(cut(r))g.setTooltipForNextFrame(font.split(Component.literal(r.hint),260),x,y);}
  }
- void ratio(){dirty=true;var k=KastSize.getConfig();k.useCustomAspect=true;k.customAspect=1+Math.round(Math.clamp(mx-358,0,96)*200f/96)/100f;}
+ double hintWidth(Row r){return panelW()-48-(r.child?22:0)-(r.header!=null?20:0)-controlWidth(r);}
+ boolean cut(Row r){return Hd.width(r.hint,12.5,false)>hintWidth(r);}
+ double controlWidth(Row r){return slider(r.title)||r.title.equals("Aspect slider")?70:r.value.equals("true")||r.value.equals("false")?40:r.value.isBlank()?0:Math.min(210,Hd.width(r.value,13,true)+(swatch(r)?62:40));}
+ static boolean swatch(Row r){return r.title.endsWith(" color")&&r.value.matches("#[0-9A-F]{6}");}
+ void draw(boolean fresh){
+  Hd.Theme t=Hd.theme();Hd h=view;
+  h.begin(Hd.W,Hd.H,scale);
+  h.rect(0,0,Hd.W,Hd.H,t.page());
+  if(wide()){
+   h.g.translate(SIDE,TOP);
+   Finder.draw(h,Hd.W-SIDE,Hd.H-TOP,mx-SIDE,my-TOP);
+   h.g.translate(-SIDE,-TOP);
+  }else{
+   if(Extras.previews)preview(h,fresh);
+   list(h,t);
+  }
+  h.rect(0,TOP,SIDE,Hd.H-TOP,t.side());h.rect(SIDE-1,TOP,1,Hd.H-TOP,t.line());
+  for(int i=0;i<order.length;i++){
+   double y=sideY(i);
+   for(int j=0;j<headings.length;j++)if(headings[j]==i)h.text(headingNames[j],16,y-17,11.5,false,t.muted());
+   boolean on=order[i]==tab&&!flat(),hot=hit(0,y,SIDE,28);
+   if(on||hot)h.rect(0,y,SIDE-1,28,on?t.accent():t.hover());
+   int ink=on?t.onAccent():t.text();
+   Icons.draw(h,order[i],16,y+7,14,ink);
+   h.text(category(order[i]),42,y+6.5,14,on,ink);
+  }
+  h.rect(0,0,Hd.W,TOP,t.bar());h.rect(0,TOP-1,Hd.W,1,t.line());
+  h.text("NECRONISCOOL NIC",16,15,16,true,t.accent());
+  h.text("4.5.0",26+Hd.width("NECRONISCOOL NIC",16,true),18,12.5,false,saveError?0xffff6b6b:t.muted());
+  if(saveError)h.text("Settings could not be saved",250,18,12.5,true,0xffff6b6b);
+  double sx=Hd.W-TOP-320;
+  h.rect(sx,0,1,TOP-1,t.line());h.rect(Hd.W-TOP,0,1,TOP-1,t.line());
+  if(searching||hit(sx,0,320,TOP))h.rect(sx+1,0,319,TOP-1,t.hover());
+  if(searching)h.rect(sx+1,TOP-3,319,2,t.accent());
+  h.stroke(new java.awt.geom.Ellipse2D.Double(sx+16,16,11,11),2,t.accent());h.line(sx+25.5,25.5,sx+31,31,2.4,t.accent());
+  if(search!=null&&(searching||!search.getValue().isEmpty()))typed(h,search,sx+44,15,230,14.5,searching,t);
+  else h.text("Search settings",sx+44,15,14.5,false,t.muted());
+  if(flat()){cross(h,sx+298,24,5,t.text());}else if(!searching)h.right("Ctrl F",sx+308,17,12,false,t.muted());
+  boolean close=hit(Hd.W-TOP,0,TOP,TOP);
+  if(close)h.rect(Hd.W-TOP+1,0,TOP-1,TOP-1,t.hover());
+  cross(h,Hd.W-TOP/2.0,24,6,close?t.accent():t.text());
+  h.end();
+ }
+ static void cross(Hd h,double x,double y,double r,int c){h.line(x-r,y-r,x+r,y+r,2,c);h.line(x+r,y-r,x-r,y+r,2,c);}
+ void preview(Hd h,boolean fresh){
+  if(fresh||picture.image==null||tab==11){
+   spots.clear();
+   picture.begin(PIC,Hd.H-TOP,scale);
+   picture.g.clipRect(0,0,PIC,Hd.H-TOP);
+   try{
+    Hot hot=(title,x,y,w,height)->spots.add(new Spot(title,x+SIDE,y+TOP,w,height));
+    if(Set.of(0,17,16,10,9,11,20).contains(tab))SceneA.draw(picture,tab,hot);else SceneB.draw(picture,tab,hot);
+   }catch(RuntimeException|LinkageError e){org.slf4j.LoggerFactory.getLogger("NIC").warn("Preview of page {} failed",tab,e);}
+   picture.end();
+  }
+  var at=new java.awt.geom.AffineTransform();at.translate(SIDE,TOP);at.scale(1/scale,1/scale);
+  h.g.drawImage(picture.image,at,null);
+  if(hovered>=1000&&hovered-1000<spots.size()){Spot s=spots.get(hovered-1000);h.frame(s.x,s.y,s.w,s.h,1.5,Hd.theme().accent());}
+  h.rect(SIDE+PIC,TOP,1,Hd.H-TOP,Hd.theme().line());
+ }
+ /** What is being typed, with its cursor. The end stays in view. */
+ void typed(Hd h,EditBox box,double x,double y,double w,double size,boolean active,Hd.Theme t){
+  String s=box.getValue();
+  int cursor=Math.min(box.getCursorPosition(),s.length()),from=0;
+  while(from<cursor&&Hd.width(s.substring(from,cursor),size,false)>w-4)from++;
+  String shown=s.substring(from);
+  while(!shown.isEmpty()&&Hd.width(shown,size,false)>w)shown=shown.substring(0,shown.length()-1);
+  if(active&&!box.getHighlighted().isEmpty())h.rect(x-2,y-1,Hd.width(shown,size,false)+4,size+5,t.accent()&0xffffff|0x55000000);
+  h.text(shown,x,y,size,false,t.text());
+  if(active&&System.currentTimeMillis()/500%2==0)h.rect(x+Hd.width(s.substring(from,cursor),size,false),y-1,1.5,size+4,t.accent());
+ }
+ void list(Hd h,Hd.Theme t){
+  double x=panelX(),w=panelW();
+  h.text(flat()?rows.size()+(rows.size()==1?" result":" results"):category(tab),x+20,TOP+16,21,true,t.text());
+  boolean groups=!flat()&&rows.stream().anyMatch(r->r.header!=null);
+  if(groups)h.right(pageExpanded()?"Collapse all":"Expand all",Hd.W-22,TOP+22,12.5,false,hit(Hd.W-130,TOP,130,56)?t.accent():t.muted());
+  h.rect(x+20,LIST-1,w-40,1,t.line());
+  if(rows.isEmpty())h.text("Nothing found. Try another word.",x+20,LIST+16,14,false,t.muted());
+  var clip=h.g.getClip();h.g.clip(new java.awt.geom.Rectangle2D.Double(x,LIST,w,LISTH));
+  double y=LIST-scroll;
+  for(Row r:rows){
+   double height=height(r);
+   if(y+height>LIST&&y<Hd.H)row(h,t,r,x,y,w,height);
+   y+=height;
+  }
+  h.g.setClip(clip);
+  if(total()>LISTH){
+   double size=thumbSize();
+   h.rect(Hd.W-7,LIST,4,LISTH-6,t.line());h.rect(Hd.W-7,thumbTop(),4,size,scrollDragging?t.accent():t.muted());
+  }
+ }
+ double thumbSize(){return Math.max(36,(LISTH-6)*LISTH/total());}
+ double thumbTop(){return LIST+(LISTH-6-thumbSize())*scroll/Math.max(1,total()-LISTH);}
+ void row(Hd h,Hd.Theme t,Row r,double x,double y,double w,double height){
+  boolean locked=materialLocked(r),hot=my>=LIST&&hit(x,y,w-10,height),lit=r.title.equals(flash)&&System.nanoTime()<flashUntil;
+  double tx=x+20+(r.child?22:0),end=x+w-24;
+  if(lit)h.rect(x+8,y,w-18,height-1,t.accent()&0xffffff|0x40000000);
+  else if(hot&&!locked)h.rect(x+8,y,w-18,height-1,t.hover());
+  h.rect(x+20,y+height-1,w-40,1,t.line());
+  if(r.child)h.rect(x+26,y,1.5,height-1,t.line());
+  if(r.header!=null){
+   double cx=tx+4,cy=y+17;boolean open=expanded.contains(r.header.name);
+   h.stroke(open?Hd.path(false,cx-4,cy-2,cx,cy+2,cx+4,cy-2):Hd.path(false,cx-2,cy-4,cx+2,cy,cx-2,cy+4),2,t.accent());
+   tx+=20;
+  }
+  int ink=locked?t.muted():t.text();
+  h.text(r.title,tx,r.hint.isBlank()?y+15:y+8,14.5,true,ink);
+  if(flat()&&!slider(r.title)){
+   String where=Hd.fit(r.location,end-controlWidth(r)-tx-Hd.width(r.title,14.5,true)-24,11.5,false);
+   h.text(where,tx+Hd.width(r.title,14.5,true)+10,y+10.5,11.5,false,t.accent());
+  }
+  if(editingRow(r)){
+   h.rect(tx-6,y+25,end-tx-70,19,t.side());h.frame(tx-6,y+25,end-tx-70,19,1,t.accent());
+   typed(h,editor,tx,y+27.5,end-tx-84,13,true,t);
+   h.right("Enter saves",end,y+28,12,false,t.accent());
+   return;
+  }
+  h.text(Hd.fit(r.hint,hintWidth(r),12.5,false),tx,y+27,12.5,false,t.muted());
+  boolean aspect=r.title.equals("Aspect slider");
+  if(slider(r.title)||aspect){
+   h.right(r.value,end,y+9,14,true,t.accent());
+   double from=tx,wide=end-tx,part=aspect?(KastSize.getConfig().customAspect-1)/2:(current(r.title)-min(r.title))/(double)Math.max(1,max(r.title)-min(r.title));
+   h.rect(from,y+50,wide,4,t.line());h.rect(from,y+50,wide*part,4,t.accent());
+   h.rect(from+(wide-8)*part,y+44.5,8,15,t.text());
+  }else if(r.value.equals("true")||r.value.equals("false")){
+   boolean on=r.value.equals("true");
+   h.rect(end-22,y+13,22,22,on?t.accent():t.side());
+   h.frame(end-22,y+13,22,22,1.5,on?t.accent():t.muted());
+   if(on)h.stroke(Hd.path(false,end-17,y+24,end-12.5,y+28.5,end-5,y+19),2.6,t.onAccent());
+  }else if(!r.value.isBlank()){
+   String value=Hd.fit(r.value,170,13,true);
+   double size=Hd.width(value,13,true);
+   if(INFO.contains(r.title)||r.title.equals("Ravengard Plus")&&Loot.available){h.right(value,end,y+16,14,true,t.accent());return;}
+   double full=size+(swatch(r)?46:24);
+   h.rect(end-full,y+10,full,28,hot&&!locked?t.line():t.side());h.frame(end-full,y+10,full,28,1,hot&&!locked?t.accent():t.line());
+   if(swatch(r))h.rect(end-full+9,y+17,14,14,0xff000000|Integer.parseInt(r.value.substring(1),16));
+   h.right(value,end-12,y+16.5,13,true,locked?t.muted():t.accent());
+  }
+ }
+ void ratio(){
+  dirty=true;var k=KastSize.getConfig();k.useCustomAspect=true;
+  k.customAspect=1+Math.round(Math.clamp((mx-sliderFrom)/sliderWidth,0,1)*200)/100f;
+ }
+ double sliderFrom,sliderWidth=1;
+ void slide(){updateSlider(sliding,min(sliding)+(int)Math.round((mx-sliderFrom)*(max(sliding)-min(sliding))/sliderWidth));}
  boolean materialLocked(Row row){return row.title.equals("Crafting material rarity")&&!Loot.takeCraftingMaterials;}
  public boolean mouseClicked(MouseButtonEvent e,boolean twice){
-  at(e.x(),e.y());collect();dirty=true;drag=-1;
-  if(editing>=0){
-   if(editor.isMouseOver(mx,my)){
-    editor.mouseClicked(new MouseButtonEvent(mx,my,e.buttonInfo()),twice);
-    return true;
+  at(e.x(),e.y());collect();dirty=true;
+  cancelEdit();
+  boolean leftButton=e.button()==InputConstants.MOUSE_BUTTON_LEFT;
+  listening=0;searching=false;search.setFocused(false);setFocused(null);
+  if(wide()&&mx>=SIDE&&my>=TOP)return Finder.click(mx-SIDE,my-TOP,e.button());
+  if(!leftButton)return false;
+  if(my<TOP){
+   if(mx>=Hd.W-TOP){onClose();return true;}
+   if(mx>=Hd.W-TOP-320){
+    if(flat()&&mx>=Hd.W-TOP-40)search.setValue("");
+    searching=true;setFocused(search);search.setFocused(true);search.moveCursorToEnd(false);
    }
-   cancelEdit();
-  }
-  if(e.button()!=InputConstants.MOUSE_BUTTON_LEFT)return false;
-  listening=0;searching=hit(232,8,180,24);
-  setFocused(searching?search:null);search.setFocused(searching);
-  if(searching){
-   if(mx>=392)search.setValue("");
-   else search.mouseClicked(new MouseButtonEvent(mx,18,e.buttonInfo()),twice);
    return true;
   }
-  if(rows.size()>6&&hit(466,72,13,219)){
-   scrollDragging=true;
-   int offset=my-thumbTop();
-   thumbOffset=offset>=0&&offset<29?offset:14;
-   if(offset<0||offset>=29)scrollToMouse();
+  for(int i=0;i<order.length;i++)if(hit(0,sideY(i),SIDE,28)){navigate(order[i]);return true;}
+  if(mx<panelX()){
+   for(int i=spots.size()-1;i>=0;i--){Spot s=spots.get(i);if(hit(s.x,s.y,s.w,s.h)){jump(s.title);return true;}}
    return true;
   }
-  if(tab==0&&!flat()&&!saveError&&hit(401,47,63,19)){expandPage();return true;}
-  if(!flat()&&(tab==0||tab==6)){
-   int[] destinations=tab==0?pane:kuudraPanes;
-
-   for(int i=0;i<destinations.length;i++)if(hit(tabX(i),47,tabWidth(i),19)){navigate(destinations[i]);return true;}
+  if(!flat()&&hit(Hd.W-130,TOP,130,56)){expandPage();return true;}
+  if(my<LIST)return true;
+  if(total()>LISTH&&mx>=Hd.W-12){
+   scrollDragging=true;grab=my>=thumbTop()&&my<thumbTop()+thumbSize()?my-thumbTop():thumbSize()/2;
+   scrollToMouse();return true;
   }
-
-  if(hit(444,6,32,28)){onClose();return true;}
-  if(hit(414,6,30,28)){navigate(3);return true;}
-  for(int i=0;i<tabs.length;i++)if(hit(7,sideY[i],97,21)){navigate(order[i]==0?pane[section]:order[i]==6?kuudraPanes[kuudraPage]:order[i]);return true;}
-  for(int i=0;i<6&&scroll+i<rows.size();i++)if(hit(124,72+i*37,342,34)){
-   Row r=rows.get(scroll+i);
-   if(overPath(r,72+i*37)){reveal(r);return true;}
-   if(r.header!=null&&(r.run==null||mx<419)){
-    String name=r.header.name;
-    if(!expanded.add(name))expanded.remove(name);
-    return true;
-   }
-   if((r.child&&mx<132)||materialLocked(r))return true;
-   if(slider(r.title)&&mx>=285&&my>=90+i*37){sliding=r.title;slide();return true;}
-   if(r.title.equals("Aspect slider")){if(mx>=355){drag=i;ratio();}}else {r.run.run();if(r.tab==15){Roster.dirty=true;Roster.save();}if(editing>=0){editor.setX(r.child?142:134);editor.setY(91+i*37);return true;}Prefs.save();if(r.tab==1)KastSize.saveConfig();}return true;
+  double y=LIST-scroll;
+  for(Row r:rows){
+   double height=height(r);
+   if(my>=y&&my<y+height){press(r,y);return true;}
+   y+=height;
   }
   return true;
  }
- public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
-  if(scrollDragging){at(e.x(),e.y());scrollToMouse();return true;}
-  if(editing>=0){at(e.x(),e.y());editor.mouseDragged(new MouseButtonEvent(mx,my,e.buttonInfo()),dx/scale,dy/scale);return true;}
-  if(sliding!=null){at(e.x(),e.y());slide();return true;}if(drag<0)return false;at(e.x(),e.y());ratio();return true;}
- public boolean mouseReleased(MouseButtonEvent e){
-  if(scrollDragging){scrollDragging=false;return true;}
-  if(editing>=0){at(e.x(),e.y());editor.mouseReleased(new MouseButtonEvent(mx,my,e.buttonInfo()));return true;}
-  if(sliding!=null){sliding=null;Roster.save();Prefs.save();}if(drag>=0)KastSize.saveConfig();drag=-1;return true;}
- public boolean mouseScrolled(double x,double y,double dx,double dy){if(editing>=0)return true;at(x,y);collect();
-  for(int i=0;i<6&&scroll+i<rows.size();i++){
-   String name=rows.get(scroll+i).title;
-   if(slider(name)&&hit(285,90+i*37,175,13)){updateSlider(name,current(name)+(int)Math.signum(dy));Roster.save();Prefs.save();return true;}
+ void press(Row r,double y){
+  double tx=panelX()+20+(r.child?22:0),end=Hd.W-24;
+  if(r.header!=null&&(r.run==null||mx<end-40)){
+   if(!expanded.add(r.header.name))expanded.remove(r.header.name);
+   return;
   }
-  dirty=true;scroll-=Math.signum(dy);collect();return true;}
- public boolean charTyped(CharacterEvent e){
-  if(editing>=0){editor.charTyped(e);return true;}
-  return searching&&search.charTyped(e);
+  if(flat()&&!slider(r.title)&&my<y+24&&mx>tx+Hd.width(r.title,14.5,true)&&mx<end-controlWidth(r)-14){reveal(r);return;}
+  if(materialLocked(r))return;
+  sliderFrom=tx;sliderWidth=end-tx;
+  if(slider(r.title)){if(my>=y+36){sliding=r.title;slide();}return;}
+  if(r.title.equals("Aspect slider")){if(my>=y+36){ratioDrag=true;ratio();}return;}
+  if(r.run==null)return;
+  r.run.run();
+  if(r.tab==15){Roster.dirty=true;Roster.save();}
+  if(editing>=0)return;
+  Prefs.save();if(r.tab==1)KastSize.saveConfig();
  }
- public boolean keyReleased(KeyEvent e){
-  if(editing>=0){editor.keyReleased(e);return true;}
-  return super.keyReleased(e);
+ void scrollToMouse(){scroll=(my-grab-LIST)*(total()-LISTH)/Math.max(1,LISTH-6-thumbSize());clampScroll();paint=true;}
+ public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
+  at(e.x(),e.y());
+  if(scrollDragging)scrollToMouse();
+  else if(sliding!=null)slide();
+  else if(ratioDrag)ratio();
+  else return false;
+  return true;
+ }
+ public boolean mouseReleased(MouseButtonEvent e){
+  if(sliding!=null){Roster.save();Prefs.save();}
+  if(ratioDrag)KastSize.saveConfig();
+  sliding=null;ratioDrag=scrollDragging=false;paint=true;return true;
+ }
+ public boolean mouseScrolled(double x,double y,double dx,double dy){
+  at(x,y);
+  if(wide()){Finder.scroll(mx-SIDE,my-TOP,dy);return true;}
+  collect();
+  double at=LIST-scroll;
+  if(my>=LIST&&mx>=panelX())for(Row r:rows){
+   double height=height(r);
+   // Only on the bar itself, so scrolling the list doesn't change settings on the way
+   if(slider(r.title)&&my>=at+42&&my<at+height){updateSlider(r.title,current(r.title)+(int)Math.signum(dy));Roster.save();Prefs.save();return true;}
+   at+=height;
+  }
+  scroll-=dy*48;clampScroll();paint=true;return true;
+ }
+ public boolean charTyped(CharacterEvent e){
+  dirty=true;
+  if(editing>=0)return editor.charTyped(e);
+  if(searching)return search.charTyped(e);
+  return wide()&&Finder.type(e);
  }
  public boolean keyPressed(KeyEvent e){
   dirty=true;
+  if(wide()&&!searching&&!(e.key()==InputConstants.KEY_F&&e.hasControlDown())&&Finder.key(e))return true;
   if(editing>=0){
    if(e.key()==InputConstants.KEY_ESCAPE)cancelEdit();
    else if(e.key()==InputConstants.KEY_RETURN||e.key()==InputConstants.KEY_NUMPADENTER)commit();
@@ -717,5 +747,5 @@ public final class Menu extends Screen {
   if(e.key()==InputConstants.KEY_ESCAPE){onClose();return true;}
   return super.keyPressed(e);
  }
- public void removed(){Roster.save();cancelEdit();Prefs.save();KastSize.saveConfig();super.removed();}
+ public void removed(){view.close();picture.close();Roster.save();cancelEdit();Prefs.save();KastSize.saveConfig();super.removed();}
 }

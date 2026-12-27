@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.targethealth.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["NicTeamColorMixin", "NicPaletteMixin", "LivingEntityMixin", "MobGlowMixin", "MobTintMixin", "NicMenuMixin", "NicRosterMixin", "NicTrackerMixin", "NicIconMixin", "GildedBossMixin", "MobNameMixin", "MobTextMixin", "NicKillEspMixin", "NicKillMarkersMixin", "NicKillLootMixin", "TabHeaderMixin", "SidebarMixin"],
+  "client": ["NicTeamColorMixin", "NicPaletteMixin", "LivingEntityMixin", "MobGlowMixin", "MobTintMixin", "NicMenuMixin", "NicRosterMixin", "NicTrackerMixin", "NicIconMixin", "GildedBossMixin", "MobNameMixin", "MobTextMixin", "NicKillEspMixin", "NicKillMarkersMixin", "NicKillLootMixin", "TabHeaderMixin", "SidebarMixin", "SalvageMenuMixin"],
   "injectors": { "defaultRequire": 1 }
 }

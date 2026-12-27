@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class NicKillMarkersMixin {
     @Inject(method = "draw", at = @At("HEAD"), cancellable = true)
     private static void nicx$killMarkers(Minecraft mc, GuiGraphicsExtractor g, float partialTick, CallbackInfo ci) {
-        if (Extras.off(Extras.killEsp)) ci.cancel();
+        if (Extras.hidden(Extras.killEsp)) ci.cancel();
     }
 }

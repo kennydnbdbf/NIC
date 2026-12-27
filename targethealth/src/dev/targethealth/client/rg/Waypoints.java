@@ -124,7 +124,7 @@ public final class Waypoints {
 
     /** A plain rectangle, also visible through the walls of your room. Minecraft draws these lines until the next tick. */
     private static void drawNextDoorFrame(Minecraft client) {
-        List<Vec3> corners = nextDoorFrame(client);
+        List<Vec3> corners = Extras.graphics && Extras.routeMarkers ? nextDoorFrame(client) : null;
         if (corners != null) {
             for (int corner = 0; corner < corners.size(); corner++) {
                 Gizmos.line(corners.get(corner), corners.get((corner + 1) % corners.size()), NEXT_DOOR_COLOR, FRAME_WIDTH).setAlwaysOnTop();
@@ -225,7 +225,7 @@ public final class Waypoints {
     /** The markers in the world. */
     public static void draw(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || !MapView.isAvailable() || MapView.isOpen()) {
+        if (!Extras.graphics || client.player == null || !MapView.isAvailable() || MapView.isOpen()) {
             return;
         }
         Vec3 feet = MapView.viewer(client);
@@ -233,7 +233,7 @@ public final class Waypoints {
         if (Extras.doorMarkers || RoutePlanner.hasTarget()) {
             for (Door door : doors) {
                 boolean isNext = door.equals(RoutePlanner.nextDoor());
-                if (!Extras.doorMarkers && !isNext) {
+                if (isNext ? !Extras.routeMarkers : !Extras.doorMarkers) {
                     continue;
                 }
                 double distance = Math.hypot(door.x() - feet.x, door.z() - feet.z);
@@ -246,7 +246,7 @@ public final class Waypoints {
                 }
             }
         }
-        if (target != null) {
+        if (target != null && Extras.routeMarkers) {
             WorldMarker.draw(graphics, new Vec3(target.x(), feet.y + ABOVE_FEET, target.z()), "✦", MapPainter.ROUTE_COLOR,
                     RoutePlanner.label(), meters(target.x(), target.z(), feet));
         }

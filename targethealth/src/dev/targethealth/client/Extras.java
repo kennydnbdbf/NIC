@@ -17,7 +17,6 @@ public final class Extras {
 
     // Lines from the crosshair to whatever each ESP highlights.
     public static boolean tracerMobs = true, tracerPlayers = true, tracerChests = true, tracerRare = true;
-    public static int tracerRange = 128;
 
     // Rare creatures.
     public static boolean rareTracker = true, rareSound = true;
@@ -41,6 +40,16 @@ public static int timerY = 52; // GUI pixels from the top, below ravenutils' def
 public static int autoAddDelay = 50; // milliseconds between two items
 public static boolean keepKnight = false, keepSorcerer = false, keepShaman = false, keepAnyClass = true, keepReforged = true;
 public static boolean potionReminder = true;
+// One switch for each thing NIC draws. graphics hides all of them at once.
+public static boolean graphics = true, previews = true;
+public static boolean gearItems = true, gearClass = true, gearColor = true, hpBar = true, hpText = true;
+public static boolean mobOutline = true, bossOutline = true;
+public static boolean mapZone = true, mapTeammates = true, mapPortals = true, mapDeaths = true, routeMarkers = true, routeLine = true;
+public static boolean bossMap = true, bossWorld = true;
+public static boolean rareTitle = true, rareMarker = true, arenaTitle = true, arenaPanel = true, fightTitle = true, fightMarker = true;
+public static boolean bowLine = true, bowLanding = true, addButtons = true, salvageMenu = true;
+public static boolean gearAlert = true, gearAlertTitle = true, gearAlertSound = true;
+public static boolean partyRequests = true, partyTitle = true, healthTitle = true;
 public static boolean fightAlert = true;
 public static boolean bowAim = true, lootSwap = true, playerGear = true;
 
@@ -61,7 +70,6 @@ public static boolean bowAim = true, lootSwap = true, playerGear = true;
             }
             if (p.getProperty("triggerbot") == null) triggerbot = clicker && clickerKey == 0; // up to 4.3.4 that was the triggerbot
             triggerCharge = Math.clamp(triggerCharge, 50, 100);
-            tracerRange = Math.clamp(tracerRange, 8, 128);
             clickerCharge = Math.clamp(clickerCharge, 50, 100);
             timerY = Math.clamp(timerY, 16, 300);
             autoAddDelay = Math.clamp(autoAddDelay, 50, 500);
@@ -74,6 +82,9 @@ public static boolean bowAim = true, lootSwap = true, playerGear = true;
 
     /** True while the killswitch is on and covers this group. */
     public static boolean off(boolean group) { return killed && group; }
+
+    /** Whether a drawing of this group must stay away: the killswitch covers it, or all graphics are switched off. */
+    public static boolean hidden(boolean group) { return !graphics || off(group); }
 
     private static boolean saved(Field f) {
         int m = f.getModifiers();

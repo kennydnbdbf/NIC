@@ -53,7 +53,7 @@ final class Flux extends Screen {
  long protectUntil,entryUntil;
  int queued;
  boolean used,paused,ended,started;
- Flux(Menu menu){super(Component.literal("Flux Sprint"));parent=menu;reset();}
+ Flux(Menu menu){super(Component.literal("Snowtris"));parent=menu;reset();}
  void reset(){
   for(int[] row:board)Arrays.fill(row,0);
   queue.clear();keys.clear();held=lines=count=dir=0;
@@ -222,7 +222,7 @@ final class Flux extends Screen {
   float scale=scale();
   p.translate(width/2f,height/2f);p.scale(scale);p.translate(-200,-142);
   g.fill(144,20,256,242,panel);g.fill(145,21,255,241,0xff100f20);
-  label(g,"FLUX / SPRINT",145,7,mint);
+  label(g,"SNOWTRIS",145,7,mint);
   label(g,"NIC",235,7,dim);
   for(int j=2;j<22;j++)for(int i=0;i<10;i++){
    int a=145+i*11,b=21+(j-2)*11;
