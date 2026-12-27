@@ -2,17 +2,13 @@
 
 **[Download the latest NIC JAR](https://github.com/kennydnbdbf/NIC/releases/latest/download/NIC.jar)** · Minecraft 26.3 · Fabric
 
-NIC is a client-side Fabric mod for Minecraft 26.3. I use it for Ravengard and to play 40-line sprint from tetris.
+NIC is a client-side Fabric mod for Minecraft 26.3.
 
-Type **`/nic`** to open the menu. Search is in the top right corner (**Ctrl + F**). Open **Preview** if you want to see a sample. Click an element in the preview to jump to its setting. Every drawing can be turned off on the **Graphics** page. You can bind a key to open the menu under **Keys**.
+Type **`/nic`** to open the menu. Search is in the top right corner (**Ctrl + F**).
 
-Use **Style** to pick one of 24 palettes, or choose **Copy & edit** to start with a preset and change the accent, background, sidebar, and header colors. Switching presets keeps your custom palette.
+You need Java 25+, Fabric Loader 0.20.1+, and Fabric API 0.167.0+ for Minecraft 26.3. Drop the downloaded NIC JAR into your instance's `mods` folder. If you have an older copy of NIC or Snowrain Plus, remove it first. They share the same mod ID.
 
-## Getting started
-
-You'll need Java 25+, Fabric Loader 0.20.1+, and Fabric API 0.167.0+ for Minecraft 26.3. Drop the downloaded NIC JAR into your instance's `mods` folder. If you have an older copy of NIC or Snowrain Plus, remove it first. They share the same mod ID.
-
-For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) too. NIC uses it to tell when you're in a match and how much an item is worth. If the loot toggles won't turn on, check that it's installed in the same instance.
+For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus).
 
 ## Ravengard
 
@@ -29,14 +25,8 @@ For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus) 
 
 For **Waypoints**, look at a block and type `/nkw add Supply drop`, or use `/nkw here Supply drop` to mark the block under your feet. Run `/nkw list` to find its ID, then use `/nkw edit 1` or `/nkw delete 1` for waypoint 1. You can check your markers outside Kuudra with `/nkw preview`.
 
-## A few shortcuts
+## Shortcut List
 
 - `/nic hud` opens the layout editor. Drag widgets where you want them or turn on grid snapping.
-- `/snow` opens the same menu as `/nic`. The old name stuck around in the config file too. Your settings are in `config/snowrainplus.properties`.
+- `/nic` or /snow` opens the menu
 - `/tetris` starts Snowtris. Clear 40 lines as fast as you can. Use the arrow keys to move, Z and X to rotate, Space to drop, and C to hold. You can tune movement and volume under **Snowtris**.
-
-## Builds
-
-Every successful branch push or pull request has a JAR in [Actions](https://github.com/kennydnbdbf/NIC/actions/workflows/build.yml). Each successful main build also publishes a separate [release](https://github.com/kennydnbdbf/NIC/releases), even if the version hasn't changed. Use the download link at the top for the newest one.
-
-To build locally, put JDK 25 and Python 3.10+ on your PATH and run `python ci/build.py` from the repo root. It checks dependency hashes against `ci/deps.json` and writes the JAR to `dist/`.
