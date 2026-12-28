@@ -11,20 +11,21 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.cubemob.MagmaCube;
 import net.minecraft.world.entity.monster.zombie.Zombie;
-import net.minecraft.world.level.ClipContext;
+
 import net.minecraft.world.phys.*;
 import nic.kuudra.Waypoints;
 
 public final class KuudraHud {
  private static final net.minecraft.resources.Identifier LOGO=net.minecraft.resources.Identifier.fromNamespaceAndPath("snowrainplus","icon.png");
  private enum Option {
-  BUILD, EATEN, TICKS, STUN, THROUGH, RATS, EXPAND, BONE, JOY, REND;
+  BUILD, EATEN, TICKS, STUN, RATS, EXPAND, BONE, JOY, REND;
   boolean active;
   void row(Menu m,String name,String hint){m.add(this==BUILD?Menu.P2:Menu.P3,name,hint,active,()->active=!active);}
   void group(Menu m,String name,String hint,Runnable children){
-   m.group(switch(this){case RATS->Menu.P1;case BONE,REND->Menu.P4;default->Menu.P3;},name,name,hint,active,()->active=!active,children);
+   m.group(switch(this){case BUILD->Menu.P2;case RATS->Menu.P1;case BONE,REND->Menu.P4;default->Menu.P3;},name,name,hint,active,()->active=!active,children);
   }
  }
+ static boolean buildBar;
  private static int window=300,expansion=5,style=2;
  private static final String[] styles={"Filled","Outline","Both"};
  static void settings(Menu m){
@@ -34,11 +35,14 @@ public final class KuudraHud {
    Option.EXPAND.row(m,"Expand rat hitboxes","Increase the client-side hitbox by the amount below.");
    m.add(26,"Rat expansion","Extra width per side and extra height in blocks.",String.valueOf(expansion/10d),()->expansion=(expansion+1)%21);
   });
-  Option.BUILD.row(m,"Build progress HUD","Total progress across all six Ballista piles.");
+  Option.BUILD.group(m,"Build progress HUD","Total progress across all six Ballista piles.",()->
+   m.add(Menu.P2,"Show progress bar","Show a bar below the build progress label and percentage.",buildBar,()->buildBar=!buildBar));
   Option.EATEN.group(m,"Eaten timer","Countdown from the final cannon title and blindness.",()->
    Option.TICKS.row(m,"Eaten in ticks","Use server ticks instead of seconds."));
-  Option.STUN.group(m,"Stun waypoints","Mark the supply block before and after entering Kuudra.",()->
-   Option.THROUGH.row(m,"Stun through walls","Show the supply block even when obstructed."));
+  Option.STUN.group(m,"Stun waypoints","Show a pod through blocks before and after entering Kuudra.",()->{
+   m.add(Menu.P3,"Target pod","Cycle through IQ’s three pod positions. Always visible through blocks.",podNames[pod],()->pod=(pod+1)%3);
+   m.color(Menu.P3,Palette.STUN);
+  });
   Option.BONE.group(m,"Backbone timer","Track Bonemerang timing and cue the Rend window.",()->
    Option.JOY.row(m,"Joy mode","Wait 24 server ticks instead of 22."));
   Option.REND.group(m,"Rend pull tracker","Estimate who pulled from recent swings and the boss health drop.",()->
@@ -50,19 +54,19 @@ public final class KuudraHud {
   h.text(Menu.category(page),35,44,26,true,theme.text());
   h.text("Select a sample to open its settings.",35,86,17,false,theme.muted());
   String[] rows={"Build progress HUD","Eaten timer","Backbone timer"};
-  String[] labels={"Ballista","Eaten in","Backbone"};
+  String[] labels={"Build progress","Eaten in","Backbone"};
   String[] values={"72%",Option.TICKS.active?"8 ticks":"0.40 s","90%"};
   double[] fraction={.72,8/27d,.9};
-  int[] colors={Styles.visible(theme.accent(),theme.page()),0xffff856e,0xff75ecad};
+  int[] colors={Styles.visible(theme.accent(),theme.page()),theme.accent(),theme.accent()};
   for(int i=0;i<3;i++){
    if(page!=Menu.P2+i)continue;
    int y=150;
    h.text(rows[i],35,y,17,true,theme.muted());
    if(i==2){
-    h.text("[",120,y+40,24,true,0xffffffff);
-    for(int k=0;k<20;k++)h.text("|",132+k*11,y+40,24,true,k<11?0xffff5555:0xffaaaaaa);
-    h.text("]",352,y+40,24,true,0xffffffff);
-    h.center("54%",240,y+82,22,false,0xffffffff);
+    h.text("[",120,y+40,24,true,theme.text());
+    for(int k=0;k<20;k++)h.text("|",132+k*11,y+40,24,true,k<11?theme.accent():theme.muted());
+    h.text("]",352,y+40,24,true,theme.text());
+    h.center("54%",240,y+82,22,false,theme.text());
     hot.add(rows[i],34,y,412,119);
     continue;
    }
@@ -70,10 +74,10 @@ public final class KuudraHud {
    if(i==1&&Menu.WITHER!=null)h.g.drawImage(Menu.WITHER,50,y+41,62,62,null);
    double w=h.width(labels[i],22,true);
    double x=i==1?left:240-(w+10+h.width(values[i],22,true))/2;
-   int top=y+(i==1?58:48);
+   int top=y+(i==1||!buildBar?58:48);
    h.text(labels[i],x,top,22,true,theme.text());
    h.text(values[i],x+w+10,top,22,true,colors[i]);
-   if(i!=1){
+   if(i==0&&buildBar){
     h.rect(left,y+90,(428-left),9,theme.line());
     h.rect(left,y+90,(428-left)*fraction[i],9,colors[i]);
    }
@@ -85,6 +89,8 @@ public final class KuudraHud {
   hot.add("Rend pull tracker",34,308,412,72);
  }
  static void load(Properties p){
+  buildBar=Boolean.parseBoolean(p.getProperty("kuudra.hud.buildBar","false"));
+  pod=Alerts.number(p,"kuudra.hud.pod",0,0,2);
   PearlRoutes.load(p);KuudraStats.load(p);
   for(var o:Option.values())o.active=Boolean.parseBoolean(p.getProperty("kuudra.hud."+o.name()));
   window=Alerts.number(p,"kuudra.hud.swing",300,100,2000)/100*100;
@@ -92,6 +98,8 @@ public final class KuudraHud {
   style=Alerts.number(p,"kuudra.hud.ratStyle",2,0,2);
  }
  static void save(Properties p){
+  p.setProperty("kuudra.hud.buildBar",""+buildBar);
+  p.setProperty("kuudra.hud.pod",""+pod);
   PearlRoutes.save(p);KuudraStats.save(p);
   for(var o:Option.values())p.setProperty("kuudra.hud."+o.name(),""+o.active);
   p.setProperty("kuudra.hud.swing",""+window);
@@ -99,13 +107,23 @@ public final class KuudraHud {
   p.setProperty("kuudra.hud.ratStyle",""+style);
  }
  private static Object world;
- private static KuudraTiming t=new KuudraTiming();
+ private static volatile net.minecraft.network.Connection boneChannel;
+ private static volatile KuudraTiming t=new KuudraTiming();
  private static boolean hollow,belly;
  private static int missing;
  private static MagmaCube boss;
  private static final List<Zombie> rats=new ArrayList<>();
  private static final Map<Zombie,AABB> expanded=new IdentityHashMap<>();
- private static final Vec3 enter=new Vec3(-161,49,-186),target=new Vec3(-168,27,-169);
+ private static final Vec3 enter=new Vec3(-161,49,-186);
+ static final Vec3[] pods={new Vec3(-167.5,28,-167.5),new Vec3(-152.5,27,-172.5),new Vec3(-154.5,29,-156.5)};
+ static final String[] podNames={"Right","Left","Back"};
+ static int pod;
+ static boolean cannon,podDone;
+ static boolean inside(Vec3 p){return p.y<55&&Math.pow(p.x-enter.x,2)+Math.pow(p.z-enter.z,2)<=1600;}
+ static AABB podBox(Vec3 position,boolean absolute){
+  Vec3 v=absolute?pods[pod]:pods[pod].add(position.subtract(enter));
+  return new AABB(v.x-.5,v.y,v.z-.5,v.x+.5,v.y+1,v.z+.5);
+ }
  private static long now(){return System.nanoTime()/1000000;}
  public static int phase(){return hollow?t.phase:0;}
  public static boolean inBelly(){return hollow&&belly;}
@@ -116,13 +134,19 @@ public final class KuudraHud {
   ClientReceiveMessageEvents.GAME_CANCELED.register(KuudraHud::message);
  }
  private static void reset(Object level){
+  boneChannel=null;
   PearlRoutes.reset();
-  restore();rats.clear();world=level;boss=null;hollow=belly=false;missing=0;t=new KuudraTiming();
+  restore();rats.clear();world=level;boss=null;hollow=belly=cannon=podDone=false;missing=0;t=new KuudraTiming();
  }
  private static void message(Component msg,boolean overlay){
   if(overlay)return;
   KuudraStats.message(Minecraft.getInstance(),msg.getString());
-  int phase=KuudraTiming.phaseOf(msg.getString());
+  String line=KuudraTiming.clean(msg.getString());
+  if(!line.contains(" > ")){
+   if(line.contains("You purchased Human Cannonball!")){cannon=true;podDone=false;}
+   if(line.endsWith("destroyed one of Kuudra's pods!")){podDone=true;cannon=false;}
+  }
+  int phase=KuudraTiming.phaseOf(line);
   if(phase<0)return;
   var m=Minecraft.getInstance();
   if(m.level==null||m.player==null)return;
@@ -186,18 +210,31 @@ public final class KuudraHud {
   if(phase()==3&&Option.EATEN.active&&p!=null&&entityId==p.getId())t.eaten=t.eatenTotal=9;
  }
  public static void teleport(Vec3 pos){if(phase()==3&&enter.equals(pos))belly=true;}
- public static void throwBone(){
+ public static void throwBone(net.minecraft.network.Connection channel){
   if(!Option.BONE.active||phase()==0)return;
   var m=Minecraft.getInstance();
-  if(!m.isSameThread()||m.player==null)return;
+  if(!m.isSameThread()||m.player==null||m.getConnection()==null||m.getConnection().getConnection()!=channel)return;
   var name=m.player.getMainHandItem().getHoverName().getString();
-  if(name.toLowerCase(Locale.ROOT).contains("bonemerang"))t.startBone(Option.JOY.active);
+  if(KuudraTiming.clean(name).toLowerCase(Locale.ROOT).contains("bonemerang")){
+   boneChannel=channel;
+   t.startBone(Option.JOY.active);
+  }
  }
  private static void notice(Minecraft m,String text){
   m.gui.hud.getChat().addClientSystemMessage(Component.literal("NIC  ").withColor(Prefs.accent()&0xffffff).append(Component.literal(text).withColor(0xe5f5ff)));
  }
  public static void serverTick(){
-  if(!hollow||!t.tick()||!Option.BONE.active)return;
+  if(hollow&&t.eaten>=0)t.eaten--;
+ }
+ // Count packets at arrival. Never access a player or play sounds on the network thread.
+ public static void bonePulse(net.minecraft.network.Connection channel){
+  var timer=t;
+  if(channel!=boneChannel||!timer.boneTick())return;
+  Minecraft.getInstance().execute(()->{
+   if(t==timer&&boneChannel==channel&&Option.BONE.active&&hollow)boneCue();
+  });
+ }
+ private static void boneCue(){
   var m=Minecraft.getInstance();var p=m.player;
   if(p==null)return;
   p.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP,.45f,1.3f);
@@ -217,7 +254,7 @@ public final class KuudraHud {
   switch(panel){
    case SPLITS,SUPPLIES->KuudraStats.panel(g,panel,true);
    case BUILD->bar(m,g,panel,"Build progress","72%",.72f,Styles.current().accent());
-   case EATEN->bar(m,g,panel,"Eaten in",Option.TICKS.active?"8 ticks":"0.40 s",8/27f,0xffff856e);
+   case EATEN->bar(m,g,panel,"Eaten in",Option.TICKS.active?"8 ticks":"0.40 s",8/27f,Prefs.accent());
    case BACKBONE->backbone(m,g,10,false);
    default->throw new IllegalArgumentException(panel.name());
   }
@@ -227,20 +264,21 @@ public final class KuudraHud {
   var pose=g.pose();pose.pushMatrix();
   try{
    pose.translate((float)b.x(),(float)b.y());pose.scale(b.scale(),b.scale());
+   var theme=Styles.current();
    if(rend){
     pose.scale(2f,2f);
-    g.text(m.font,"\u00a7a\u00a7lREND!",0,0,0xffffffff);
+    g.text(m.font,"§lREND!",0,0,theme.accent());
     return;
    }
    double progress=Math.clamp((22-remaining)/22d,0d,1d);
-   int filled=(int)Math.round(progress*20);
-   String color=progress>.85?"\u00a7a":progress>.6?"\u00a76":"\u00a7c";
-   String line="\u00a7f\u00a7l[\u00a7r"+color+"\u00a7l"+"|".repeat(filled)
-       +"\u00a77\u00a7l"+"|".repeat(20-filled)+"\u00a7f\u00a7l]";
+   int filled=(int)Math.round(progress*20),x=0;
+   for(int i=-1;i<=20;i++){
+    String mark=i<0?"§l[":i==20?"§l]":"§l|";
+    int color=i<0||i==20?theme.text():i<filled?theme.accent():theme.muted();
+    g.text(m.font,mark,x,0,color);x+=m.font.width(mark);
+   }
    String percent=(int)(progress*100)+"%";
-   int width=m.font.width(line);
-   g.text(m.font,line,0,0,0xffffffff);
-   g.text(m.font,percent,(width-m.font.width(percent))/2,15,0xffffffff);
+   g.text(m.font,percent,(x-m.font.width(percent))/2,15,theme.accent());
   }finally{pose.popMatrix();}
  }
  private static void bar(Minecraft m,GuiGraphicsExtractor g,RavenWidget panel,String name,String value,float fraction,int color){
@@ -251,37 +289,33 @@ public final class KuudraHud {
    boolean eaten=panel==RavenWidget.EATEN;
    int left=eaten?27:5;
    if(eaten)g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,LOGO,3,0,0,0,21,21,21,21);
-   if(!eaten){
-    g.fill(left,15,123,18,0x77586170);
+   if(!eaten&&buildBar){
+    g.fill(left,15,123,18,(Styles.current().muted()&0xffffff)|0x77000000);
     g.fill(left,15,left+Math.round((123-left)*fraction),18,color);
    }
    int offset=m.font.width(name)+4;
    int x=eaten?left:(128-offset-m.font.width(value))/2;
-   g.text(m.font,name,x,eaten?7:4,0xffffffff,true);
-   g.text(m.font,value,x+offset,eaten?7:4,color,true);
+   g.text(m.font,name,x,eaten||!buildBar?7:4,Styles.current().text(),true);
+   g.text(m.font,value,x+offset,eaten||!buildBar?7:4,color,true);
   }finally{pose.popMatrix();}
  }
- public static void draw(Minecraft m,GuiGraphicsExtractor g){
+ public static void draw(Minecraft m,GuiGraphicsExtractor g,net.minecraft.client.DeltaTracker delta){
   if(!hollow||m.level==null||world!=m.level||m.player==null||m.gui.screen()!=null)return;
   int accent=Styles.current().accent();
   if(t.phase==1)PearlRoutes.draw(m,g);
-  if(Option.BUILD.active&&t.phase==2)bar(m,g,RavenWidget.BUILD,"Ballista",t.build+"%",t.build/100f,accent);
+  if(Option.BUILD.active&&t.phase==2)bar(m,g,RavenWidget.BUILD,"Build progress",t.build+"%",t.build/100f,accent);
   if(Option.EATEN.active&&t.eaten>=0&&t.phase==3){
    String value=Option.TICKS.active?t.eaten+" ticks":String.format(Locale.ROOT,"%.2f s",t.eaten*.05);
-   bar(m,g,RavenWidget.EATEN,"Eaten in",value,t.eaten/(float)t.eatenTotal,t.eaten<=9?0xffff856e:accent);
+   bar(m,g,RavenWidget.EATEN,"Eaten in",value,t.eaten/(float)t.eatenTotal,accent);
   }
   if(Option.BONE.active&&(t.bone>0||t.rend>0)){
    backbone(m,g,t.bone,t.rend>0);
   }
-  if(Option.STUN.active&&phase()==3){
-   var pos=belly?target:m.player.position().add(target.subtract(enter));
-   var box=new AABB(pos,pos.add(1,1,1));
-   if(Option.THROUGH.active||visible(m,box))KuudraBoxes.draw(m,g,box,accent,2);
+  if(Option.STUN.active&&!podDone&&(phase()==2||phase()==3)){
+   var pos=m.player.getPosition(delta.getGameTimeDeltaPartialTick(true));
+   boolean absolute=inside(m.player.position())||belly;
+   if(absolute||cannon)KuudraBoxes.draw(m,g,podBox(pos,absolute),Palette.STUN.rgb,2);
   }
   if(Option.RATS.active)for(var rat:rats)if(!rat.isRemoved())KuudraBoxes.draw(m,g,rat.getBoundingBox(),0xff6bf2a5,style);
- }
- private static boolean visible(Minecraft m,AABB box){
-  var hit=m.level.clip(new ClipContext(m.gameRenderer.mainCamera().position(),box.getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,m.player));
-  return hit.getType()==HitResult.Type.MISS||box.inflate(.01).contains(hit.getLocation());
  }
 }

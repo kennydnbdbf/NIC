@@ -77,6 +77,7 @@ final class KuudraStats {
   if(!server(m))return;
   account(m);
   if(reading&&now()-lastReward>800)flush();
+  if((book.phase==5||book.phase==6)&&m.player.getY()<10)book.advance(7,now());
   if(m.player.tickCount%10!=0)return;
   here=Waypoints.inHollow(m);
   if(profit&&(here||reading))KuudraMarket.refresh();
@@ -176,38 +177,54 @@ final class KuudraStats {
  static void draw(Minecraft m,GuiGraphicsExtractor g){
   if(!record||m.player==null||m.gui.screen()!=null||!here)return;
   if(splits&&(book.phase>0||book.pbUntil>now()))panel(g,RavenWidget.SPLITS,false);
-  if(supply&&book.phase==1)panel(g,RavenWidget.SUPPLIES,false);
+  if(supply&&(book.phase>0||book.lastEnd>0&&now()-book.lastEnd<5000))panel(g,RavenWidget.SUPPLIES,false);
  }
  static void panel(GuiGraphicsExtractor g,RavenWidget widget,boolean sample){
   var b=widget.preview(g.guiWidth(),g.guiHeight());var f=Minecraft.getInstance().font;
   var p=g.pose();p.pushMatrix();
   try{
    p.translate((float)b.x(),(float)b.y());p.scale(b.scale(),b.scale());
-   int accent=Prefs.accent(),white=0xffffffff,green=0xff72f1ad;
+   var theme=Styles.current();
+   int accent=theme.accent(),white=theme.text(),muted=theme.muted();
    if(widget==RavenWidget.SUPPLIES){
-    int n=sample?3:book.delivered;
-    g.text(f,"Supplies   "+n+"/6",2,1,accent,true);
-    for(int i=0;i<6;i++){
-     boolean done=n==6||(sample?i%2==0:delivered[i]);
-     g.text(f,(done?"+ ":"? ")+names[i],i<3?2:58,14+11*(i<3?i:5-i),done?green:0xffb5c3cf,true);
+    int n=sample?4:book.delivered;
+    g.text(f,"Supply Times  ["+n+"/6]",2,1,accent,true);
+    int y=15;
+    if(n==0){
+     long remaining=8850-(now()-book.start);
+     g.text(f,remaining>0?"Spawning in "+sec(remaining):"Waiting for supplies",2,y,white,true);
     }
-    if(sample||book.carrying)g.text(f,"Carrying supply",2,48,0xffffce72,true);
+    for(var e:sample?examples:book.deliveries){
+     String s=placement(e);
+     int right=146-f.width(s);
+     g.text(f,e.number()+"  "+f.plainSubstrByWidth(e.player(),right-20),2,y,white,true);
+     g.text(f,s,right,y,accent,true);y+=11;
+    }
+    if(!sample&&book.carrying)g.text(f,"Carrying supply",2,81,accent,true);
     return;
    }
    long time=now();boolean pb=!sample&&book.phase==0;
-   g.text(f,pb?"PERSONAL BEST":"KUUDRA  /  "+(sample?"Infernal":RunBook.tiers[book.tier]),2,1,accent,true);
-   for(int i=0;i<4;i++){
-    long ms=sample?new long[]{18420,11240,6810,4120}[i]:book.phase==i+1?time-book.step:book.splits[i];
-    long ref=sample?ms+300:book.reference[book.tier][i];
+   g.text(f,pb?"PERSONAL BEST":"Kuudra Splits",2,1,accent,true);
+   long overall=0,pace=0;
+   for(int i=0;i<7;i++){
+    long ms=sample?example[i]:book.phase==i+1?time-book.step:book.splits[i];
+    overall+=Math.max(ms,0);pace+=Math.max(ms,bench[i]);
     int y=14+11*i;
-    g.text(f,RunBook.phases[i],2,y,!sample&&book.phase==i+1?accent:white,true);
-    var s=sec(ms);g.text(f,s,101-f.width(s),y,white,true);
-    if(ms>0&&ref>0){
-     var delta=String.format(Locale.ROOT,"%+.2f",(ms-ref)/1000d);
-     g.text(f,delta,150-f.width(delta),y,ms<=ref?green:0xffff8070,true);
-    }
+    g.text(f,RunBook.phases[i],2,y,ms<0?muted:white,true);
+    var s=ms<0?"—":ms==0?"Skip":sec(ms);
+    g.text(f,s,124-f.width(s),y,ms<=0?muted:accent,true);
    }
-   g.text(f,"Total   "+sec(sample?40590:(pb?book.lastEnd:time)-book.start),2,60,accent,true);
+   g.text(f,"Overall",2,92,white,true);
+   g.text(f,sec(overall),124-f.width(sec(overall)),92,accent,true);
+   g.text(f,"Pace",2,103,white,true);
+   g.text(f,sec(pace),124-f.width(sec(pace)),103,accent,true);
   }finally{p.popMatrix();}
  }
+ static String placement(RunBook.Delivery e){
+  return e.approx()?"~"+Math.round(e.ms()/1000d)+"s":sec(e.ms());
+ }
+ static final long[] bench={22500,12500,4400,0,3500,4600,2000};
+ static final long[] example={24350,14500,4510,730,3900,4600,2310};
+ static final List<RunBook.Delivery> examples=List.of(new RunBook.Delivery("Snow",1,11280,false),new RunBook.Delivery("Dawn",2,12540,false),
+  new RunBook.Delivery("Ice",3,14820,false),new RunBook.Delivery("Snow",4,18290,false));
 }

@@ -90,7 +90,40 @@ public final class Menu extends Screen {
  final List<Spot> spots=new ArrayList<>();
  boolean paint=true;
  int hovered;
- public Menu(){super(Component.literal("NECRONISCOOL"));}
+ public Menu(){
+  super(Component.literal("NECRONISCOOL"));
+  ravenPage=savedTab("raven",raven,0);
+  kuudraPage=savedTab("kuudra",kuudraTabs,GENERAL);
+  int category=savedTab("category",order,0);
+  tab=category==0?ravenPage:category==GENERAL?kuudraPage:category;
+  previewOpen=Boolean.parseBoolean(menuState.getProperty("menu.view.preview"));
+  for(String name:menuState.getProperty("menu.view.sections","").split("\n"))
+   if(!name.isBlank())expanded.add(name);
+  for(int i=0;i<positions.length;i++){
+   try{
+    double pos=Double.parseDouble(menuState.getProperty("menu.view.scroll."+i,"0"));
+    if(Double.isFinite(pos)&&pos>0)positions[i]=pos;
+   }catch(NumberFormatException ignored){}
+  }
+  scroll=positions[tab];
+ }
+ private static int savedTab(String key,int[] pages,int fallback){
+  try{
+   int id=Integer.parseInt(menuState.getProperty("menu.view."+key,"-1"));
+   if(in(pages,id))return id;
+  }catch(NumberFormatException ignored){}
+  return fallback;
+ }
+ private void rememberView(){
+  if(!flat())positions[tab]=scroll;
+  menuState.clear();
+  menuState.setProperty("menu.view.category",""+section(tab));
+  menuState.setProperty("menu.view.raven",""+ravenPage);
+  menuState.setProperty("menu.view.kuudra",""+kuudraPage);
+  menuState.setProperty("menu.view.preview",""+previewOpen);
+  menuState.setProperty("menu.view.sections",String.join("\n",new TreeSet<>(expanded)));
+  for(int i=0;i<positions.length;i++)if(positions[i]>0)menuState.setProperty("menu.view.scroll."+i,""+positions[i]);
+ }
  public boolean isPauseScreen(){return false;}
  void add(int i,String t,String h,Object v,Runnable r){
   if(childPage>=0)i=childPage;
@@ -140,6 +173,7 @@ public final class Menu extends Screen {
  static final String[] themes=Styles.names;
  EditBox search,editor;
  protected void init(){
+  if(tab==FINDER)Finder.open();
   dirty=true;searching=false;editing=-1;
   // Only for typing: the menu draws their text itself
   editor=new EditBox(font,0,0,400,12,Component.literal("Edit text"));
@@ -933,5 +967,5 @@ public final class Menu extends Screen {
   if(e.key()==InputConstants.KEY_ESCAPE){if(flat())search.setValue("");else onClose();return true;}
   return super.keyPressed(e);
  }
- public void removed(){view.close();picture.close();Roster.save();cancelEdit();Prefs.save();KastSize.saveConfig();super.removed();}
+ public void removed(){rememberView();view.close();picture.close();Roster.save();cancelEdit();Prefs.save();KastSize.saveConfig();super.removed();}
 }

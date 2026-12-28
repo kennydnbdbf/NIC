@@ -26,6 +26,8 @@ public final class Prefs {
  public static int pearlThreshold=8,pearlDelay=5;
  static int fluxVolume=55;
  static final Path file=Path.of("config","necroniscool.properties");
+ static final Properties menuState=new Properties();
+ private static final Properties retained=new Properties();
  static {load();}
  static void load(){
   Path src=file;
@@ -42,6 +44,12 @@ public final class Prefs {
   if(!Files.exists(src))return;
   try(var in=Files.newInputStream(src)){
    Properties p=new Properties();p.load(in);
+   menuState.clear();retained.clear();
+   for(String k:p.stringPropertyNames()){
+    if(k.startsWith("menu.view."))menuState.setProperty(k,p.getProperty(k));
+    else if(k.startsWith("kuudra.")||k.startsWith("hud.kuudra.")||k.startsWith("stats.")||
+            k.startsWith("repeat.")||k.startsWith("scout."))retained.setProperty(k,p.getProperty(k));
+   }
    menuKey=binding(p,"menuKey");espKey=binding(p,"espKey");if(menuKey==espKey)espKey=0;
     alive=Boolean.parseBoolean(p.getProperty("alive",Boolean.toString(alive))); dead=Boolean.parseBoolean(p.getProperty("dead",Boolean.toString(dead))); right=Boolean.parseBoolean(p.getProperty("right",Boolean.toString(right))); timer=Boolean.parseBoolean(p.getProperty("timer",Boolean.toString(timer))); coords=Boolean.parseBoolean(p.getProperty("coords",Boolean.toString(coords))); fps=Boolean.parseBoolean(p.getProperty("fps",Boolean.toString(fps))); hud=Boolean.parseBoolean(p.getProperty("hud",Boolean.toString(hud)));
    allies=Boolean.parseBoolean(p.getProperty("allies","true"));
@@ -112,7 +120,7 @@ public final class Prefs {
  public static boolean saveError;
  public static void save(){
   try{Files.createDirectories(file.getParent());
-   Properties p=new Properties();
+   Properties p=new Properties();p.putAll(retained);p.putAll(menuState);
    p.setProperty("menuKey",""+menuKey);p.setProperty("espKey",""+espKey);
    p.setProperty("theme",""+theme);
    p.setProperty("hud",""+hud);p.setProperty("fps",""+fps);p.setProperty("timer",""+timer);

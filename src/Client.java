@@ -9,6 +9,7 @@ public final class Client implements ClientModInitializer {
  public static boolean request,editor;
  public static long start=System.nanoTime();
  public void onInitializeClient(){
+  var updateNotice=new UpdateNotice();updateNotice.register();
   nic.kuudra.Tracker.register();
   nic.kuudra.Waypoints.register();
   ClientCommandRegistrationCallback.EVENT.register((d,r)->d.register(ClientCommands.literal("tetris").executes(c->{Flux.request=true;return 1;})));
@@ -28,11 +29,12 @@ public final class Client implements ClientModInitializer {
    .then(ClientCommands.literal("hud").executes(ctx->{request=true;editor=true;return 1;}))));
   HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,Identifier.fromNamespaceAndPath("snowrainplus","stats"),(g,t)->{
    Minecraft m=Minecraft.getInstance();
+   updateNotice.draw(m,g);
    if(!dev.targethealth.client.Extras.graphics)return;
 
    Roster.draw(m,g);FloorMarkers.draw(m,g,t.getGameTimeDeltaPartialTick(false));
    nic.kuudra.WaypointDraw.draw(m,g);
-   KuudraHud.draw(m,g);KuudraStats.draw(m,g);
+   KuudraHud.draw(m,g,t);KuudraStats.draw(m,g);
    if(hud&&m.player!=null&&m.gui.screen()==null)Layout.draw(m,g);
   });
  }

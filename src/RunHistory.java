@@ -16,9 +16,9 @@ final class RunHistory extends Screen {
   m.group(i,"Run tracking","Run tracking","Store timestamps, names, deaths and supply counts locally.",record,()->{
    record=!record;if(!record){book.phase=0;book.pbUntil=0;}
   },()->{
-   m.add(i,"Run splits","Compare each phase to your best run in the same tier.",splits,()->splits=!splits);
+   m.add(i,"Run splits","Seven phases, overall time and projected pace.",splits,()->splits=!splits);
    m.add(i,"Personal best sound","Play a quiet chime after a new tier record.",pbSound,()->pbSound=!pbSound);
-   m.add(i,"Supply tracker","Total from chat. Positions inferred near delivery, ? means unknown.",supply,()->supply=!supply);
+   m.add(i,"Supply tracker","Supply spawn countdown, delivery order, names and times.",supply,()->supply=!supply);
   });
   m.group(i,"Profit tracker","Profit tracker","Store confirmed chest rewards separately from runs.",profit,()->{profit=!profit;reading=false;items.clear();},()->{
    m.add(i,"Online prices","Fetch public Hypixel Bazaar and recent BIN sales every two minutes.",KuudraMarket.online,()->{
@@ -68,11 +68,17 @@ final class RunHistory extends Screen {
   populate();
  }
  void move(int delta){page=Math.clamp(page+delta,0,pages-1);}
+ static String split(long ms){return ms==0?"Skipped":sec(ms);}
+ void breakdown(long[] b){
+  row("Supplies   "+split(b[0])+"      Build   "+split(b[1]),"Eaten   "+split(b[2])+"      Stun   "+split(b[3]));
+  row("DPS   "+split(b[4])+"      Skip   "+split(b[5]),"Boss   "+split(b[6]));
+ }
  void populate(){
   rows.clear();
   if(selected!=null){
    var r=selected;row(date(r.date())+"   "+RunBook.tiers[r.tier()]+"   "+r.outcome(),sec(r.total()));
-   for(int i=0;i<4;i++)row(RunBook.phases[i],sec(r.splits()[i]));
+   breakdown(r.splits());
+   for(var e:r.deliveries())row("Supply "+e.number()+"   "+e.player(),placement(e)+(e.approx()?"   •   estimated from chat":""));
    for(String n:r.team())row(n,r.deaths().getOrDefault(n,0)+" deaths    "+r.supplies().getOrDefault(n,0)+" supplies");
   }else if(claim!=null){
    row(date(claim.date()),summary(claim));row("Priced loot   "+money(claim.gross()),"Cost "+(claim.costKnown()?money(claim.cost()):"?")+"    Tax "+money(claim.tax()));
@@ -88,10 +94,11 @@ final class RunHistory extends Screen {
    for(var c:book.claims.reversed())rows.add(new Row(date(c.date())+"    "+(c.paid()?"Paid":"Free")+" chest",summary(c),()->detail(null,c)));
   }else if(mode==2){
    for(int k=0;k<6;k++){
-    long[] b=book.best[k];if(b[4]==0)continue;
-    long ideal=0;for(int i=0;i<4;i++)ideal+=b[i];
-    row(RunBook.tiers[k]+"   PB "+sec(b[4])+"   Best possible "+(Arrays.stream(b).min().orElse(0)>0?sec(ideal):"—"),
-     "P1 "+sec(b[0])+"   P2 "+sec(b[1])+"   P3 "+sec(b[2])+"   P4 "+sec(b[3]));
+    long[] b=book.best[k];if(b[7]==0)continue;
+    long ideal=0;boolean complete=true;
+    for(int i=0;i<7;i++){ideal+=b[i];if(b[i]<0)complete=false;}
+    row(RunBook.tiers[k]+"   PB "+sec(b[7]),"Best possible   "+(complete?sec(ideal):"—"));
+    breakdown(b);
    }
   }else{
    Map<String,List<RunBook.Run>> groups=new TreeMap<>();
@@ -131,17 +138,23 @@ final class RunHistory extends Screen {
   if(detail()){selected=null;claim=null;page=back;rebuildWidgets();}else minecraft.gui.setScreen(parent);
  }
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-  int accent=Prefs.accent();g.fill(x-6,y-5,x+w+6,y+limit*25+94,0xf510141c);
+  var theme=Styles.current();int accent=theme.accent();g.fill(x-6,y-5,x+w+6,y+limit*25+94,theme.page());
   g.text(font,"KUUDRA   /   "+tabs[mode],x,y,accent,true);
-  String s=(book.error?"File error • ":"")+(page+1)+" / "+pages;g.text(font,s,x+w-font.width(s),y,0xffffffff,true);
+  String s=(book.error?"File error • ":"")+(page+1)+" / "+pages;g.text(font,s,x+w-font.width(s),y,theme.text(),true);
   if(!detail()&&mode==3)g.text(font,KuudraMarket.online?KuudraMarket.status:"Offline • manual prices only",x+3,y+42,accent,true);
-  if(rows.isEmpty())g.centeredText(font,"No matching records yet.",width/2,y+67,0xffabbccc);
+  if(rows.isEmpty())g.centeredText(font,"No matching records yet.",width/2,y+67,theme.muted());
   for(int i=0;i<limit&&page*limit+i<rows.size();i++){
    int top=y+61+25*i;var r=rows.get(page*limit+i);
-   g.fill(x,top,x+w,top+23,r.open!=null&&my>=top&&my<top+23&&mx>=x&&mx<x+w?0xff304154:0xff1a2330);
-   g.text(font,font.plainSubstrByWidth(r.first,w-12),x+6,top+2,0xffffffff,true);
+   g.fill(x,top,x+w,top+23,r.open!=null&&my>=top&&my<top+23&&mx>=x&&mx<x+w?theme.hover():theme.side());
+   g.text(font,font.plainSubstrByWidth(r.first,w-12),x+6,top+2,theme.text(),true);
    g.text(font,font.plainSubstrByWidth(r.second,w-12),x+6,top+13,accent,true);
   }
   super.extractRenderState(g,mx,my,delta);
+  for(var widget:children())if(widget instanceof Button button){
+   int l=button.getX(),t=button.getY(),r=l+button.getWidth();
+   boolean active=button.getMessage().getString().startsWith("•");
+   g.fill(l,t,r,t+18,active?accent:button.isHoveredOrFocused()?theme.hover():theme.bar());
+   g.centeredText(font,button.getMessage().getString(),(l+r)/2,t+5,active?theme.onAccent():theme.text());
+  }
  }
 }

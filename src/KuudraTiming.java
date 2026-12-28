@@ -16,7 +16,9 @@ final class KuudraTiming {
    default->-1;
   };
  }
- int phase,eaten=-1,eatenTotal=27,bone,boneTotal=22,cooldown,rend;
+ int phase,eaten=-1,eatenTotal=27;
+ volatile int bone,rend;
+ int boneTotal=22,cooldown;
  long landed;
  float health=24999;
  final Map<String,Long> swings=new TreeMap<>();
@@ -38,12 +40,11 @@ final class KuudraTiming {
   for(int n:piles.values())total+=n;
   build=Math.min(100,total/6);
  }
- void startBone(boolean joy){
+ synchronized void startBone(boolean joy){
   if(cooldown>0)return;
   cooldown=32;bone=boneTotal=joy?24:22;rend=0;
  }
- boolean tick(){
-  if(eaten>=0)eaten--;
+ synchronized boolean boneTick(){
   if(cooldown>0)cooldown--;
   if(rend>0)rend--;
   if(bone==0||--bone!=0)return false;

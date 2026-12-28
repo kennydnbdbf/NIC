@@ -72,12 +72,12 @@ final class PriceEditor extends Screen {
  @Override public boolean isPauseScreen(){return false;}
  @Override public void onClose(){minecraft.gui.setScreen(parent);}
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-  g.fill(x-7,y-6,x+290,y+192,0xf510141c);int a=Prefs.accent();
+  g.fill(x-7,y-6,x+290,y+192,Styles.current().page());var theme=Styles.current();int a=theme.accent();
   g.text(font,"KUUDRA   /   Pricing",x,y,a,true);
-  g.text(font,"Paid chest cost including key • blank = default",x,y+18,0xffffffff,true);
-  g.text(font,"Tax   /   100 = 1%",x,y+66,0xffffffff,true);
+  g.text(font,"Paid chest cost including key • blank = default",x,y+18,theme.text(),true);
+  g.text(font,"Tax   /   100 = 1%",x,y+66,theme.text(),true);
   g.text(font,"Reward name or ID",x,y+91,a,true);g.text(font,"Unit price",x+185,y+91,a,true);
-  g.text(font,"Blank removes override. Zero excludes an item.",x,y+130,0xffbbccdd,true);
+  g.text(font,"Blank removes override. Zero excludes an item.",x,y+130,theme.muted(),true);
   g.text(font,error.isEmpty()?"Changes apply to future claims.":error,x,y+146,error.isEmpty()?a:0xffff7777,true);
   super.extractRenderState(g,mx,my,delta);
  }

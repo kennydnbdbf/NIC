@@ -111,8 +111,8 @@ public enum RavenWidget {
     Box preview(int w,int h){
         int boss=GildedBar.serverWidth(w);
         return switch(this){
-            case SPLITS -> box(w,h,8,28,154,72);
-            case SUPPLIES -> box(w,h,w-120,28,112,60);
+            case SPLITS -> box(w,h,8,20,128,112);
+            case SUPPLIES -> box(w,h,w-156,20,148,94);
             case BACKBONE -> box(w,h,(w-90)/2,h/2+44,90,25);
             case BUILD,EATEN -> box(w,h,(w-128)/2,h/2+21+(ordinal()-EATEN.ordinal())*23,128,21);
             case HOTBAR -> box(w,h,w/2-92,h-23,184,23);

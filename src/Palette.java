@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.*;
 import net.minecraft.network.chat.Component;
 
 enum Palette {
- TEAM("Teammate",0x45baff),PORTAL("Escape portal",0x38ffcd),FLOOR("Floor loot",0x4ceaff),CHEST("Chest",0xffbf46),ALIVE("Living player",0x24ff44),
+ STUN("Stun pod",0x00ffff),TEAM("Teammate",0x45baff),PORTAL("Escape portal",0x38ffcd),FLOOR("Floor loot",0x4ceaff),CHEST("Chest",0xffbf46),ALIVE("Living player",0x24ff44),
  CORPSE("Corpse",0xff2323),ALERT("Health title",0xff3333),PICKUP("Pickup title",0xffcc44),
  ACCENT("Accent",0x53efc7),PAGE("Background",0x0a1823),SIDE("Sidebar",0x08131b),BAR("Header",0x102935);
  final String label;

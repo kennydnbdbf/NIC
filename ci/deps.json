@@ -27,6 +27,10 @@
     "https://libraries.minecraft.net/io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.jar",
     "cc36ae9fbd0b03fe755eb4eb4424ca53b59cfd297d7fd47d49e5b1059beded6c"
   ],
+  "netty-transport-4.2.16.Final.jar": [
+    "https://libraries.minecraft.net/io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.jar",
+    "cfa3f654caff906653385f4b7ddaa539d795b78f5711a622482b17d2b73484c0"
+  ],
   "netty-common-4.2.16.Final.jar": [
     "https://libraries.minecraft.net/io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.jar",
     "9825ee68a0dc4cd2b53e2f532502401b2211bad9b77e8b04882d9e64487283ff"
