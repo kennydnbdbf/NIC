@@ -81,7 +81,7 @@ public final class KillRoute {
             z = s.z;
         }
         if (RoutePlanner.routeTo(mc, map, x, z, kill.boss)) {
-            mc.player.sendOverlayMessage(Component.literal("Route to " + kill.boss + ", who killed " + kill.victim));
+            mc.player.sendOverlayMessage(snowrain.ui.RavenWidget.ROUTE.mark(Component.literal("Route to " + kill.boss + ", who killed " + kill.victim)));
         }
     }
 

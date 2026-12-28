@@ -72,7 +72,7 @@ public final class GearAlert implements ClientModInitializer {
         if (Extras.graphics && Extras.gearAlertTitle) {
             mc.gui.hud.setTimes(3, 40, 10);
             mc.gui.hud.setSubtitle(Component.literal(name + ", " + where));
-            mc.gui.hud.setTitle(Component.literal(title).withColor(color));
+            mc.gui.hud.setTitle(snowrain.ui.RavenWidget.GEAR.mark(Component.literal(title).withColor(color)));
         }
         mc.player.sendSystemMessage(Component.literal("[Gear] " + title + ": " + name + ", " + where).withColor(color));
         if (Extras.gearAlertSound) mc.player.playSound(SoundEvents.BELL_BLOCK, 1, 0.8f);

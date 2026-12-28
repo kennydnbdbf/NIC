@@ -6,10 +6,40 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
-import snowrain.ui.Prefs;
+import snowrain.ui.RavenWidget;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.network.chat.Component;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Hud.class)
 abstract class Hotbar {
+ @Shadow private Component title,subtitle,overlayMessageString;
+ @Unique private boolean nicTitleMoved,nicOverlayMoved,nicBarMoved;
+ @Inject(method="extractTitle",at=@At("HEAD"))
+ private void nicTitleStart(GuiGraphicsExtractor g,DeltaTracker d,CallbackInfo ci){
+  nicTitleMoved=RavenWidget.beginNotice(g,title,subtitle,false);
+ }
+ @Inject(method="extractTitle",at=@At("RETURN"))
+ private void nicTitleEnd(GuiGraphicsExtractor g,DeltaTracker d,CallbackInfo ci){
+  if(nicTitleMoved)g.pose().popMatrix();
+ }
+ @Inject(method="extractOverlayMessage",at=@At("HEAD"))
+ private void nicOverlayStart(GuiGraphicsExtractor g,DeltaTracker d,CallbackInfo ci){
+  nicOverlayMoved=RavenWidget.beginNotice(g,overlayMessageString,null,true);
+ }
+ @Inject(method="extractOverlayMessage",at=@At("RETURN"))
+ private void nicOverlayEnd(GuiGraphicsExtractor g,DeltaTracker d,CallbackInfo ci){
+  if(nicOverlayMoved)g.pose().popMatrix();
+ }
+ @Inject(method="extractItemHotbar",at=@At("HEAD"))
+ private void nicBarStart(GuiGraphicsExtractor g,DeltaTracker d,CallbackInfo ci){
+  nicBarMoved=RavenWidget.HOTBAR.customized()&&snowrain.ui.RavenBars.active();
+  if(nicBarMoved)RavenWidget.HOTBAR.begin(g,g.guiWidth()/2-92,g.guiHeight()-23,184,23);
+ }
+ @Inject(method="extractItemHotbar",at=@At("RETURN"))
+ private void nicBarEnd(GuiGraphicsExtractor g,DeltaTracker d,CallbackInfo ci){
+  if(nicBarMoved)g.pose().popMatrix();
+ }
  @Inject(method="extractHearts",at=@At("HEAD"),cancellable=true)
  private void nicHealth(GuiGraphicsExtractor g,net.minecraft.world.entity.player.Player player,int a,int b,int c,int d,float max,int value,int prev,int absorb,boolean blink,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
   if(!snowrain.ui.RavenBars.active()||player.getMaxHealth()<=0)return;

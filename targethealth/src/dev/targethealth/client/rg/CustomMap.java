@@ -207,14 +207,17 @@ public final class CustomMap {
         View view = minimapView(graphics.guiWidth(), place.x, place.z, yaw);
         int size = MapTextures.FRAME_SIZE;
         int left = graphics.guiWidth() - size - 7;
-        graphics.nextStratum();
-        picture(graphics, MapTextures.BACKGROUND, left, 7, size, size, WHITE);
-        graphics.enableScissor(left + 10, 17, left + size - 10, size - 3);
-        draw(graphics, view, you, partialTick, false, MapTextures.MINIMAP_OVERLAY);
-        graphics.disableScissor();
-        graphics.nextStratum();
-        picture(graphics, MapTextures.FRAME, left, 7, size, size, WHITE);
-        drawNorth(graphics, view);
+        snowrain.ui.RavenWidget.MAP.begin(graphics,left,7,size,size);
+        try {
+            graphics.nextStratum();
+            picture(graphics, MapTextures.BACKGROUND, left, 7, size, size, WHITE);
+            graphics.enableScissor(left + 10, 17, left + size - 10, size - 3);
+            draw(graphics, view, you, partialTick, false, MapTextures.MINIMAP_OVERLAY);
+            graphics.disableScissor();
+            graphics.nextStratum();
+            picture(graphics, MapTextures.FRAME, left, 7, size, size, WHITE);
+            drawNorth(graphics, view);
+        } finally { graphics.pose().popMatrix(); }
     }
 
     /** Moves along the frame to where north is. */

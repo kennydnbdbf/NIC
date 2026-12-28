@@ -113,7 +113,7 @@ public final class RareMobs implements ClientModInitializer, HudElement {
         if (Extras.graphics && Extras.rareTitle) {
             mc.gui.hud.setTimes(3, 50, 10);
             mc.gui.hud.setSubtitle(Component.literal(detail));
-            mc.gui.hud.setTitle(Component.literal(name + "!").withColor(GOLD & 0xFFFFFF));
+            mc.gui.hud.setTitle(snowrain.ui.RavenWidget.RARE.mark(Component.literal(name + "!").withColor(GOLD & 0xFFFFFF)));
         }
         mc.player.sendSystemMessage(Component.literal("[Rare] " + name + ": " + detail + " at " + where).withColor(GOLD & 0xFFFFFF));
         if (Extras.rareSound) mc.player.playSound(SoundEvents.BELL_BLOCK, 1, 1);

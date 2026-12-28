@@ -92,7 +92,7 @@ public final class AutoClicker implements ClientModInitializer {
         boolean noScreen = mc.gui.screen() == null && mc.gui.overlay() == null;
         if (Extras.clicker && toggleMode && pressed && noScreen && player.isAlive()) {
             running = !running;
-            player.sendOverlayMessage(Component.literal("Auto clicker " + (running ? "on" : "off")));
+            player.sendOverlayMessage(snowrain.ui.RavenWidget.CLICK.mark(Component.literal("Auto clicker " + (running ? "on" : "off"))));
         }
 
         boolean clicker = Extras.clicker && !Extras.off(Extras.killClicker)

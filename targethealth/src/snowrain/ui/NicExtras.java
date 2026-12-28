@@ -83,11 +83,12 @@ m.group(MAP, "Map and routes", "Map and routes", "Click a room on the big map fo
     sw(m, MAP, "Route markers", "Next door and target in the world", "routeMarkers");
 });
 boolean timers = Extras.zoneTimer || Extras.portalTimer;
-m.group(MAP, "Zone and portals", "Zone and portals", "Countdown box on the left", timers,
+m.group(MAP, "Zone and portals", "Zone and portals", "Position and resize each countdown in Edit HUD", timers,
         click(m, () -> flip(() -> Extras.zoneTimer = Extras.portalTimer = !timers)), () -> {
     m.add(MAP, "Zone timer", "When the zone moves and stops", Extras.zoneTimer, click(m, () -> flip(() -> Extras.zoneTimer = !Extras.zoneTimer)));
     m.add(MAP, "Portal waves", "S is a single portal, C a cluster", Extras.portalTimer, click(m, () -> flip(() -> Extras.portalTimer = !Extras.portalTimer)));
-    m.add(MAP, TIMER_Y, "Drag or scroll", Extras.timerY + " px", () -> { });
+    m.add(MAP, "Edit HUD", "Move the zone timer and portal waves independently", "Open", () -> Minecraft.getInstance().gui.setScreen(Layout.zone(m)));
+    m.add(MAP, TIMER_Y, "Sets the vertical position of both timers", Extras.timerY + " px", () -> { });
 });
 m.add(LOOT, "Swap when full", "First Smart Loot click puts your cheapest in, the next takes the best", Extras.lootSwap,
         click(m, () -> flip(() -> Extras.lootSwap = !Extras.lootSwap)));
@@ -310,7 +311,7 @@ public static int value(String title) {
 public static void set(String title, int value) {
     if (title.equals(CHARGE)) Extras.clickerCharge = Math.clamp(value, 50, 100);
     else if (title.equals(TRIGGER_AT)) Extras.triggerCharge = Math.clamp(value, 50, 100);
-    else if (title.equals(TIMER_Y)) Extras.timerY = Math.clamp(value, 16, 300);
+    else if (title.equals(TIMER_Y)) { Extras.timerY = Math.clamp(value, 16, 300); RavenWidget.ZONE.resetVertical(); RavenWidget.PORTAL.resetVertical(); }
     else Extras.autoAddDelay = Math.clamp(value, 50, 500);
     Extras.save();
 }

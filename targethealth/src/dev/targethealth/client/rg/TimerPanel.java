@@ -3,6 +3,7 @@ package dev.targethealth.client.rg;
 
 import dev.targethealth.client.rg.PortalTracker.Type;
 import dev.targethealth.client.Extras;
+import snowrain.ui.RavenWidget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -51,13 +52,26 @@ public final class TimerPanel {
         int height = (zone ? ROW_HEIGHT : 0) + (zone && portal ? ROW_GAP : 0) + (portal ? TEXT_HEIGHT : 0);
         int top = Extras.timerY;
         Font font = Minecraft.getInstance().font;
-        HudStyle.frame(graphics, LEFT, top, WIDTH, height);
         PortalWindow.Status portals = PortalWindow.status();
+        boolean split = RavenWidget.ZONE.customized() || RavenWidget.PORTAL.customized();
+        if (!split) {
+            top = Math.clamp(top, 8, Math.max(8, graphics.guiHeight() - height - 8));
+            HudStyle.frame(graphics, LEFT, top, WIDTH, height);
+        }
         if (zone) {
-            drawZone(graphics, font, portals != null && portals.open(), LEFT, top);
+            RavenWidget.ZONE.begin(graphics, LEFT-8, top-8, WIDTH+16, ROW_HEIGHT+16);
+            try {
+                if (split) HudStyle.frame(graphics, LEFT, top, WIDTH, ROW_HEIGHT);
+                drawZone(graphics, font, portals != null && portals.open(), LEFT, top);
+            } finally { graphics.pose().popMatrix(); }
         }
         if (portal) {
-            drawPortals(graphics, font, portals, LEFT, zone ? top + ROW_HEIGHT + ROW_GAP : top);
+            int y = zone ? top + ROW_HEIGHT + ROW_GAP : top;
+            RavenWidget.PORTAL.begin(graphics, LEFT-8, y-8, WIDTH+16, TEXT_HEIGHT+16);
+            try {
+                if (split) HudStyle.frame(graphics, LEFT, y, WIDTH, TEXT_HEIGHT);
+                drawPortals(graphics, font, portals, LEFT, y);
+            } finally { graphics.pose().popMatrix(); }
         }
     }
 

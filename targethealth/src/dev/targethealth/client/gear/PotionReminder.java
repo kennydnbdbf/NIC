@@ -119,7 +119,10 @@ public final class PotionReminder implements ClientModInitializer, HudElement {
         if (!Extras.graphics || text == null || !Extras.potionReminder || mc.level != level || mc.gui.hud.isHidden()) return;
         int width = mc.font.width(text), x = (g.guiWidth() - width) / 2;
         int y = g.guiHeight() * 3 / 10; // vanilla stops stacking boss bars at a third, but one to three end above this
-        HudStyle.frame(g, x, y, width, mc.font.lineHeight);
-        g.text(mc.font, text, x, y + 1, color, true);
+        snowrain.ui.RavenWidget.POTION.begin(g,x-8,y-8,width+16,mc.font.lineHeight+16);
+        try {
+            HudStyle.frame(g, x, y, width, mc.font.lineHeight);
+            g.text(mc.font, text, x, y + 1, color, true);
+        } finally { g.pose().popMatrix(); }
     }
 }

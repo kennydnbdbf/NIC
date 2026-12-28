@@ -112,7 +112,7 @@ public final class PartyRequest implements ClientModInitializer {
             mc.gui.hud.setTimes(3, 50, 10);
             mc.gui.hud.setSubtitle(Component.literal(first.getValue() + "x " + first.getKey() + ", you have " + (have == 0 ? "none" : have)
                     + (r.needs.size() > 1 ? " (+" + (r.needs.size() - 1) + " more in chat)" : "")));
-            mc.gui.hud.setTitle(Component.literal(r.player + " needs").withColor(COLOR));
+            mc.gui.hud.setTitle(snowrain.ui.RavenWidget.REQUEST.mark(Component.literal(r.player + " needs").withColor(COLOR)));
         }
     }
 

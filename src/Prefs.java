@@ -20,13 +20,26 @@ public final class Prefs {
  static boolean floorLoot=true,floorMarker=true;
  // Ranges are always the maximum now. A saved 0 used to mean off.
  static boolean off(Properties p,String key){return "0".equals(p.getProperty(key));}
+ public static boolean poisonGfs,twilight,poisonT5;
+ public static int poisonTarget=64;
  public static boolean pearls,pearlTimer;
  public static int pearlThreshold=8,pearlDelay=5;
  static int fluxVolume=55;
- static final Path file=Path.of("config","snowrainplus.properties");
+ static final Path file=Path.of("config","necroniscool.properties");
  static {load();}
  static void load(){
-  Path src=Files.exists(file)?file:file.resolveSibling("ravenoutline.properties");if(!Files.exists(src))return;
+  Path src=file;
+  if(Files.notExists(file)){
+   Path legacy=file.resolveSibling("snowrainplus.properties");
+   if(Files.isRegularFile(legacy)){
+    try{Files.move(legacy,file);}
+    catch(java.io.IOException e){
+     if(!Files.exists(file))src=legacy;
+     System.err.println("NIC config migration: "+e);
+    }
+   }else src=file.resolveSibling("ravenoutline.properties");
+  }
+  if(!Files.exists(src))return;
   try(var in=Files.newInputStream(src)){
    Properties p=new Properties();p.load(in);
    menuKey=binding(p,"menuKey");espKey=binding(p,"espKey");if(menuKey==espKey)espKey=0;
@@ -40,6 +53,10 @@ public final class Prefs {
    Combat.load(p);Handling.load(p);fluxVolume=Alerts.number(p,"flux.volume",55,0,100);
    LastHit.enabled=Boolean.parseBoolean(p.getProperty("target.damage","true"));
    Loot.load(p);
+   poisonGfs=Boolean.parseBoolean(p.getProperty("kuudra.poisonGfs","false"));
+   twilight=Boolean.parseBoolean(p.getProperty("kuudra.twilight","false"));
+   poisonT5=Boolean.parseBoolean(p.getProperty("kuudra.poisonT5","false"));
+   poisonTarget=Alerts.number(p,"kuudra.poisonTarget",64,1,64);
    pearls=Boolean.parseBoolean(p.getProperty("kuudra.pearls","false"));
    pearlTimer=Boolean.parseBoolean(p.getProperty("kuudra.pearlTimer","false"));
    pearlThreshold=Alerts.number(p,"kuudra.pearlThreshold",8,0,15);
@@ -55,6 +72,7 @@ public final class Prefs {
    Loot.minimum=Alerts.number(p,"loot.minimum",0,0,100);
    Loot.takeCraftingMaterials=Boolean.parseBoolean(p.getProperty("loot.takeCraftingMaterials",p.getProperty("loot.unpriced","false")));
    Loot.materialTier=Tier.setting(p.getProperty("loot.materialTier","RARE"));
+   Scout.load(p);HeldClicks.load(p);KuudraHud.load(p);KuudraActions.load(p);
    Layout.load(p);
    for(int i=0;i<3;i++){
     String msg=p.getProperty("msg."+i,ChatKeys.messages[i]);
@@ -108,6 +126,10 @@ public final class Prefs {
    p.setProperty("loot.auto",""+(Loot.mode==Loot.Mode.AUTO));
    p.setProperty("smartLoot",""+(Loot.mode==Loot.Mode.SMART));
    p.setProperty("lootButton",""+Loot.button);p.setProperty("kuudra.pearls",""+pearls);
+   p.setProperty("kuudra.poisonGfs",""+poisonGfs);
+   p.setProperty("kuudra.twilight",""+twilight);
+   p.setProperty("kuudra.poisonT5",""+poisonT5);
+   p.setProperty("kuudra.poisonTarget",""+poisonTarget);
    p.setProperty("kuudra.pearlTimer",""+pearlTimer);
    p.setProperty("kuudra.pearlThreshold",""+pearlThreshold);
    p.setProperty("kuudra.pearlDelay",""+pearlDelay);
@@ -132,6 +154,7 @@ public final class Prefs {
    p.setProperty("loot.minimum",""+Loot.minimum);
    p.setProperty("loot.takeCraftingMaterials",""+Loot.takeCraftingMaterials);
    p.setProperty("loot.materialTier",Loot.materialTier.name());
+   Scout.save(p);HeldClicks.save(p);KuudraHud.save(p);KuudraActions.save(p);
    Layout.save(p);
    Path temp=Files.createTempFile(file.getParent(),"nic-",".tmp");
    try(var out=Files.newOutputStream(temp)){p.store(out,"NIC");}

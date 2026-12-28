@@ -22,6 +22,6 @@ public final class Killswitch implements ClientModInitializer {
     public static void toggle() {
         Extras.killed = !Extras.killed;
         var player = Minecraft.getInstance().player;
-        if (player != null) player.sendOverlayMessage(Component.literal(Extras.killed ? "Killswitch on" : "Killswitch off, features back"));
+        if (player != null) player.sendOverlayMessage(snowrain.ui.RavenWidget.KILL.mark(Component.literal(Extras.killed ? "Killswitch on" : "Killswitch off, features back")));
     }
 }

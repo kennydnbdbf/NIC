@@ -40,7 +40,7 @@ public final class SwapLoot {
         String gone = menu.getSlot(give).getItem().getHoverName().getString(), got = menu.getSlot(take).getItem().getHoverName().getString();
         boolean room = false;
         for (int i = 0; i < size; i++) room |= !menu.getSlot(i).hasItem() && menu.getSlot(i).mayPlace(menu.getSlot(give).getItem());
-        mc.gui.hud.setOverlayMessage(Component.literal(room ? "NIC | Put in " + gone + ". Click again for " + got : "NIC | No empty slot in there to swap"), false);
+        mc.gui.hud.setOverlayMessage(snowrain.ui.RavenWidget.LOOT.mark(Component.literal(room ? "NIC | Put in " + gone + ". Click again for " + got : "NIC | No empty slot in there to swap")), false);
         if (!room) return true;
         mc.gameMode.handleContainerInput(menu.containerId, give, 0, ContainerInput.QUICK_MOVE, mc.player);
         return true;

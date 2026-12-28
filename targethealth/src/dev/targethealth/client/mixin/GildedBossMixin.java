@@ -28,14 +28,17 @@ abstract class GildedBossMixin {
         if (!Extras.graphics || !Extras.gildedBoss || boss.getColor() != BossEvent.BossBarColor.RED || !NicExtras.inRavengard()) return;
         ci.cancel();
         int width = GildedBar.serverWidth(g.guiWidth());
-        GildedBar.paint(new GildedBar.Canvas() {
-            @Override
-            public void fill(int x0, int y0, int x1, int y1, int argb) { g.fill(x0, y0, x1, y1, argb); }
+        snowrain.ui.RavenWidget.BOSS.begin(g,(g.guiWidth()-width)/2,NICX_TOP,width,GildedBar.HEIGHT);
+        try {
+            GildedBar.paint(new GildedBar.Canvas() {
+                @Override
+                public void fill(int x0, int y0, int x1, int y1, int argb) { g.fill(x0, y0, x1, y1, argb); }
 
-            @Override
-            public void sprite(int sx, int sy, int u, int w) {
-                g.blit(RenderPipelines.GUI_TEXTURED, NICX_SHEET, sx, sy, u, 0, w, GildedBar.HEIGHT, GildedBar.SHEET_W, GildedBar.SHEET_H);
-            }
-        }, (g.guiWidth() - width) / 2, NICX_TOP, width, boss.getProgress());
+                @Override
+                public void sprite(int sx, int sy, int u, int w) {
+                    g.blit(RenderPipelines.GUI_TEXTURED, NICX_SHEET, sx, sy, u, 0, w, GildedBar.HEIGHT, GildedBar.SHEET_W, GildedBar.SHEET_H);
+                }
+            }, (g.guiWidth() - width) / 2, NICX_TOP, width, boss.getProgress());
+        } finally { g.pose().popMatrix(); }
     }
 }

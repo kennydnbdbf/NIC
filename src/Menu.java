@@ -18,13 +18,14 @@ public final class Menu extends Screen {
  record Spot(String title,double x,double y,double w,double h){}
  static final int FINDER=22,SIDE=216,PIC=480,TOP=76;
  static final int[] order={0,6,21,2,20,3,7,1,8,5,4};
- static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={6,14,24};
+ static final int GENERAL=6,P1=24,P2=25,P3=26,P4=27;
+ static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={GENERAL,P1,P2,P3,P4};
  static final String[] ravenNames={"ESP","Chests","Loot","Alerts","Roster","Combat","Map","Bars","Killswitch","Finder","Salvage"};
  static final int[] headings={0,3,8};
  static final String[] headingNames={"GAME MODES","DISPLAY","INPUT"};
  int ravenPage,kuudraPage=6;
  boolean previewOpen;
- boolean previewAllowed(){return Extras.previews&&!flat()&&tab!=FINDER&&tab!=3&&tab!=14&&tab!=5;}
+ boolean previewAllowed(){return Extras.previews&&!flat()&&tab!=FINDER&&tab!=3&&tab!=5&&tab!=P1;}
  boolean previewing(){return previewOpen&&previewAllowed();}
  int[] pages(){return in(raven,tab)?raven:in(kuudraTabs,tab)?kuudraTabs:null;}
  static boolean in(int[] pages,int page){for(int i:pages)if(i==page)return true;return false;}
@@ -38,11 +39,11 @@ public final class Menu extends Screen {
  int tab;
  double scroll;
  boolean ratioDrag;
- final double[] positions=new double[25];
+ final double[] positions=new double[29];
  int page(){return tab;}
  static String category(int id){
   return switch(id){
-   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case 6->"Death Tracker";case 14->"Waypoints";case 24->"Pearls";case 5->"Commands";case 7->"Zoom";case 8->"Chat";case 9->"Chests";case 10->"Loot";
+   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case GENERAL->"General";case P1->"P1 · Supplies";case P2->"P2 · Build";case P3->"P3 · Stun";case P4->"P4 · Rend";case 5->"Commands";case 7->"Camera";case 8->"Chat";case 9->"Chests";case 10->"Loot";
    case 11->"Alerts";case 15->"Player list";case 16->"Combat";case 17->"Map";case 18->"Health bars";case 19->"Killswitch";case 20->"Graphics";case 21->"Snowtris";
    case FINDER->"Material finder";case 23->"Salvage";default->"";
   };
@@ -181,11 +182,11 @@ public final class Menu extends Screen {
   if(editing<0)return false;
   return r.title.equals(editing==4?"Pickup text":editing==3?"Alert title":"Message "+(editing+1));
  }
- boolean duplicate(int k){for(int i=0;i<3;i++)if(listening!=4+i&&ChatKeys.keys[i]==k)return true;return false;}
+ boolean duplicate(int k){if((listening!=10&&k==Scout.key)||(listening!=11&&k==HeldClicks.key(11))||(listening!=12&&k==HeldClicks.key(12)))return true;for(int i=0;i<3;i++)if(listening!=4+i&&ChatKeys.keys[i]==k)return true;return false;}
  String notice="";
  void bind(int id,String name,String hint,int code){
   String key=id==3?KastSizeClient.menuKey().getTranslatedKeyMessage().getString():code==0?"Unbound":InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().getString();
-  add(id>=8?15:id>=4&&id<=6?5:id==2?0:id==7?7:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":key,()->{listening=id;notice="";});
+  add(id>=11?GENERAL:id==10?7:id>=8?15:id>=4&&id<=6?5:id==2?0:id==7?7:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":key,()->{listening=id;notice="";});
  }
  long confirmReset;
  int updates,blink;
@@ -196,36 +197,60 @@ public final class Menu extends Screen {
   if((tab==11||tab==6||tab==16||flat())&&++updates%10==0)dirty=true;
  }
  void kuudra(){
-  add(24,"Auto GFS","Kuudra only. Automated commands may violate Hypixel rules.",pearls,()->pearls=!pearls);
-  add(24,"Refill mode","Get only the missing pearls from sacks, up to 16 total.",pearlTimer?"Timer":"Threshold",()->pearlTimer=!pearlTimer);
-  add(24,"Pearl threshold","Threshold mode: refill at or below this count.",pearlThreshold,()->{});
-  add(24,"Refill delay","Timer mode: seconds below 16 before refilling.",pearlDelay+" s",()->{});
-  add(6,"Runs","Kuudra runs started this session",Tracker.runs(),()->{});
-  add(6,"Runs restarted","New attempt after an unfinished run",Tracker.restarts(),()->{});
-  add(6,"Runs failed","Runs ending in DEFEAT",Tracker.failures(),()->{});
-  add(6,"Party !deathcount","Reply to !deathcount in Hypixel party chat",Tracker.party,()->Tracker.party=!Tracker.party);
-  add(6,"Reset session","Clear run and death totals",confirmReset>System.nanoTime()?"Confirm reset":"Reset",()->{
-   long now=System.nanoTime();if(confirmReset>now){Tracker.reset();confirmReset=0;}else confirmReset=now+3000000000L;
+  group(GENERAL,"Death Tracker","Death Tracker","Session totals and party death counts",null,null,()->{
+   add(6,"Runs","Kuudra runs started this session",Tracker.runs(),()->{});
+   add(6,"Runs restarted","New attempt after an unfinished run",Tracker.restarts(),()->{});
+   add(6,"Runs failed","Runs ending in DEFEAT",Tracker.failures(),()->{});
+   add(6,"Party !deathcount","Reply to !deathcount in Hypixel party chat",Tracker.party,()->Tracker.party=!Tracker.party);
+   add(6,"Reset session","Clear run and death totals",confirmReset>System.nanoTime()?"Confirm reset":"Reset",()->{
+    long now=System.nanoTime();if(confirmReset>now){Tracker.reset();confirmReset=0;}else confirmReset=now+3000000000L;
+   });
   });
-  add(14,"Waypoints","Highlight saved blocks in Kuudra",nic.kuudra.Waypoints.enabled(),nic.kuudra.Waypoints::toggle);
-  add(14,"Manage waypoints","Add, edit, delete or preview  /  "+nic.kuudra.Waypoints.size()+" saved","Open",()->nic.kuudra.Waypoints.manage(this));
+  group(GENERAL,"Waypoints","Waypoints","Highlight saved blocks in Kuudra",nic.kuudra.Waypoints.enabled(),nic.kuudra.Waypoints::toggle,()->{
+   add(GENERAL,"Manage waypoints","Add, edit, delete or preview  /  "+nic.kuudra.Waypoints.size()+" saved","Open",()->nic.kuudra.Waypoints.manage(this));
+  });
+  group(GENERAL,"Auto GFS pearls","Auto GFS pearls","Refill ender pearls from sacks up to 16.",pearls,()->pearls=!pearls,()->{
+   add(GENERAL,"Refill mode","Get only the missing pearls from sacks, up to 16 total.",pearlTimer?"Timer":"Threshold",()->pearlTimer=!pearlTimer);
+   add(GENERAL,"Pearl threshold","Threshold mode: refill at or below this count.",pearlThreshold,()->{});
+   add(GENERAL,"Refill delay","Timer mode: seconds below 16 before refilling.",pearlDelay+" s",()->{});
+  });
+  if(tab==GENERAL||flat())HeldClicks.settings(this);
+  KuudraActions.settings(this);
+  KuudraHud.settings(this);
+  for(var panel:RavenWidget.TIMERS){
+   int id=P2+panel.ordinal()-RavenWidget.BUILD.ordinal();
+   add(id,"Position "+panel.label.toLowerCase(Locale.ROOT),"Drag or scroll to resize all three Kuudra timers.","Edit HUD",()->minecraft.gui.setScreen(Layout.edit(this,panel)));
+  }
+  group(P3,"Auto GFS poisons","Auto GFS poisons","Refill arrow poison when Elle announces the Ballista is ready.",poisonGfs,()->poisonGfs=!poisonGfs,()->{
+   add(P3,"Arrow poison","Choose one poison to refill from sacks.",twilight?"Twilight":"Toxic",()->twilight=!twilight);
+   add(P3,"Poison target","Total to carry, including poison already in your inventory.",poisonTarget,()->{});
+   add(P3,"T5 only","Only refill in Infernal Kuudra.",poisonT5,()->poisonT5=!poisonT5);
+  });
  }
  void color(int page,Palette target){
   add(page,target.label+" color","Open color wheel or enter a hex code",target.hex(),()->target.open(this));
  }
  String sliding;
  boolean slider(String name){
+  if(KuudraActions.min(name)>=0)return true;
   return switch(name){
-   case "Pearl threshold","Refill delay","Heal below","Block duration","Clicks per second","First click delay","Random delay","Roster scale","Panel opacity","Row limit","Refresh interval","Minimum crowns","Health threshold","Pickup volume","Snowtris volume","ARR","DAS","DCD","SDF"->true;
+   case "Horizontal speed","Vertical speed","Terminator CPS","Left CPS","Right CPS","Poison target","Pearl threshold","Refill delay","Heal below","Block duration","Clicks per second","First click delay","Random delay","Roster scale","Panel opacity","Row limit","Refresh interval","Minimum crowns","Health threshold","Pickup volume","Snowtris volume","ARR","DAS","DCD","SDF"->true;
    default->false;
   };
  }
- int min(String name){return switch(name){case "Refill delay","SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Refresh interval"->2;default->0;};}
+ int min(String name){if(KuudraActions.min(name)>=0)return KuudraActions.min(name);return switch(name){case "Terminator CPS","Left CPS","Right CPS"->6;case "Poison target","Refill delay","SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Refresh interval"->2;default->0;};}
  int max(String name){
-  return switch(name){case "Pearl threshold"->15;case "Refill delay"->60;case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->300;case "Panel opacity"->100;case "Row limit"->21;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Snowtris volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
+  if(KuudraActions.min(name)>=0)return KuudraActions.max(name);
+  return switch(name){case "Horizontal speed","Vertical speed"->20;case "Terminator CPS"->50;case "Left CPS","Right CPS"->44;case "Poison target"->64;case "Pearl threshold"->15;case "Refill delay"->60;case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->300;case "Panel opacity"->100;case "Row limit"->21;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Snowtris volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
  }
  int current(String name){
+  if(KuudraActions.min(name)>=0)return KuudraActions.current(name);
   return switch(name){
+   case "Horizontal speed"->Scout.horizontal;
+   case "Vertical speed"->Scout.vertical;
+   case "Terminator CPS"->HeldClicks.termRate;
+   case "Left CPS","Right CPS"->HeldClicks.rate(name);
+   case "Poison target"->poisonTarget;
    case "Pearl threshold"->pearlThreshold;
    case "Refill delay"->pearlDelay;
    case "Heal below"->Combat.threshold;
@@ -248,9 +273,15 @@ public final class Menu extends Screen {
   };
  }
  void updateSlider(String name,int value){
+  if(KuudraActions.update(name,Math.clamp(value,min(name),max(name)))){dirty=true;return;}
   if(Set.of("Roster scale","Panel opacity","Row limit","Refresh interval").contains(name))Roster.dirty=true;
   int n=Math.clamp(value,min(name),max(name));
   switch(name){
+   case "Horizontal speed"->Scout.horizontal=n;
+   case "Vertical speed"->Scout.vertical=n;
+   case "Terminator CPS"->HeldClicks.termRate=n;
+   case "Left CPS","Right CPS"->HeldClicks.rate(name,n);
+   case "Poison target"->poisonTarget=n;
    case "Pearl threshold"->pearlThreshold=n;
    case "Refill delay"->pearlDelay=n;
    case "Heal below"->Combat.threshold=n;
@@ -429,6 +460,9 @@ public final class Menu extends Screen {
   add(2,"Frame rate","Frames per second",fps,()->fps=!fps);
   add(2,"Coordinates","Show your block position",coords,()->coords=!coords);
   add(2,"Session timer","Minutes since connecting",timer,()->timer=!timer);
+  add(2,"Ravengard HUD","Move the map, timers, bars and combat panels.","Edit",()->minecraft.gui.setScreen(Layout.zone(this)));
+  add(2,"Kuudra HUD","Position Build progress, Eaten and Backbone.","Edit",()->minecraft.gui.setScreen(Layout.edit(this,RavenWidget.BUILD)));
+  add(2,"Alert positions","Move individual titles and messages. Next selects another alert.","Edit",()->minecraft.gui.setScreen(Layout.edit(this,RavenWidget.LOW)));
   add(2,"Edit layout","Drag widgets and toggle grid snapping","/nic hud",()->minecraft.gui.setScreen(new Layout(this)));
   add(2,"Ping","Server-reported latency in ms",ping,()->ping=!ping);
   add(2,"Server TPS","Estimated from world time updates",tps,()->tps=!tps);
@@ -445,6 +479,7 @@ public final class Menu extends Screen {
    add(5,"Message "+(i+1),show,"Edit",()->edit(n));
    bind(4+i,"Shortcut "+(i+1),"Sends message "+(i+1)+" in game",ChatKeys.keys[i]);
   }
+  Scout.settings(this);
   bind(7,"Hold to zoom","Press a key to assign it",Zoom.key);
   add(7,"Magnification","Starting zoom on each press",Zoom.base+"x",()->Zoom.base=Zoom.base==16?2:Zoom.base*2);
   add(7,"Scroll to adjust","Use the wheel while zoomed",Zoom.scroll,()->Zoom.scroll=!Zoom.scroll);
@@ -559,7 +594,7 @@ public final class Menu extends Screen {
   wither(h,a);
   h.text("NECRONISCOOL",94,24,23,true,fg);
   double badge=108+Hd.width("NECRONISCOOL",23,true);
-  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("1.1.0",badge+32,29,15,true,a);
+  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("1.2.0",badge+32,29,15,true,a);
   if(theme==4)for(int i=0;i<6;i++){
    double x=420+27*i,y=22+(i*17)%23;
    h.rect(x,0,1.5,y,0x99ffce89);h.round(x-5,y,12,12,6,i%2==0?a:0xff9aefbd);
@@ -594,7 +629,7 @@ public final class Menu extends Screen {
   h.end();
  }
  // Use the mod icon's alpha for a slim theme-colored silhouette behind the faces.
- private static final java.awt.image.BufferedImage WITHER=loadWither();
+ static final java.awt.image.BufferedImage WITHER=loadWither();
  private static java.awt.image.BufferedImage emblem;
  private static int emblemAccent;
  private static java.awt.image.BufferedImage loadWither(){
@@ -643,7 +678,8 @@ public final class Menu extends Screen {
    picture.g.clipRect(0,0,PIC,672);
    try{
     Hot hot=(title,x,y,w,height)->spots.add(new Spot(title,px+x*factor,LIST+y*factor,w*factor,height*factor));
-    if(Set.of(0,17,16,10,9,11,20).contains(tab))SceneA.draw(picture,tab,hot);else SceneB.draw(picture,tab,hot);
+    if(tab>=P2&&tab<=P4)KuudraHud.preview(picture,hot,tab);
+    else if(Set.of(0,17,16,10,9,11,20).contains(tab))SceneA.draw(picture,tab,hot);else SceneB.draw(picture,tab,hot);
    }catch(RuntimeException|LinkageError e){org.slf4j.LoggerFactory.getLogger("NIC").warn("Preview of page {} failed",tab,e);}
    picture.end();
   }
@@ -877,6 +913,8 @@ public final class Menu extends Screen {
    }
    if(listening==1)menuKey=k;
    else if(listening==2)espKey=k;
+   else if(listening==10)Scout.key=k;
+   else if(listening==11||listening==12)HeldClicks.bind(listening,k);
    else if(listening==8)rosterKey=k;
    else if(listening==9)rosterMenu=k;
    else if(listening==7)Zoom.key=k;

@@ -36,7 +36,7 @@ public final class MapScreen extends Screen {
         if (CustomMap.isLoaded()) {
             client.setScreenAndShow(new MapScreen());
         } else if (client.player != null) {
-            client.player.sendOverlayMessage(Component.literal("No map here"));
+            client.player.sendOverlayMessage(snowrain.ui.RavenWidget.MAP_NOTE.mark(Component.literal("No map here")));
         }
     }
 

@@ -476,10 +476,13 @@ public final class TeammatePanel {
         int height = HEIGHT + (list.size() - 1) * NEXT;
         // Higher up in a small window, so there is always room for two
         int top = Math.min(TOP, graphics.guiHeight() - HEIGHT - NEXT - FRAME);
-        HudStyle.frame(graphics, x, top, WIDTH, height);
-        for (int row = 0; row < list.size(); row++) {
-            drawAt(graphics, Minecraft.getInstance().font, list.get(row), x, top + row * NEXT);
-        }
+        snowrain.ui.RavenWidget.TEAM.begin(graphics,x-FRAME,top-FRAME,WIDTH+2*FRAME,HEIGHT+NEXT+2*FRAME);
+        try {
+            HudStyle.frame(graphics, x, top, WIDTH, height);
+            for (int row = 0; row < list.size(); row++) {
+                drawAt(graphics, Minecraft.getInstance().font, list.get(row), x, top + row * NEXT);
+            }
+        } finally { graphics.pose().popMatrix(); }
     }
 
     private static void drawAt(GuiGraphicsExtractor graphics, Font font, Teammate teammate, int x, int y) {

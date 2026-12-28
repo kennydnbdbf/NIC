@@ -133,7 +133,7 @@ public final class FightAlert implements ClientModInitializer {
         if (Extras.graphics && Extras.fightTitle) {
             mc.gui.hud.setTimes(3, 40, 10);
             mc.gui.hud.setSubtitle(Component.literal(detail));
-            mc.gui.hud.setTitle(Component.literal("FIGHT NEARBY").withColor(ORANGE & 0xFFFFFF));
+            mc.gui.hud.setTitle(snowrain.ui.RavenWidget.FIGHT.mark(Component.literal("FIGHT NEARBY").withColor(ORANGE & 0xFFFFFF)));
         }
         mc.player.sendSystemMessage(Component.literal("[Fight] " + detail).withColor(ORANGE & 0xFFFFFF));
         mc.player.playSound(SoundEvents.BELL_BLOCK, 0.6f, 1.4f);

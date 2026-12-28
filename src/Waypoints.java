@@ -58,14 +58,19 @@ public final class Waypoints {
   if(++ticks%10!=0||book.points.isEmpty()||!book.enabled)return;
   if(inHollow(m))seen=Math.max(seen,System.nanoTime()+5000000000L);
  }
- static boolean inHollow(Minecraft m){
+ public static boolean inHollow(Minecraft m){return inHollow(m,false);}
+ static boolean inHollow(Minecraft m,boolean t5){
+  boolean hollow=false,infernal=false;
   var board=m.level.getScoreboard();
   var obj=board.getDisplayObjective(DisplaySlot.SIDEBAR);
   if(obj==null)return false;
   for(var entry:board.listPlayerScores(obj)){
    if(entry.isHidden())continue;
    String text=PlayerTeam.formatNameForTeam(board.getPlayersTeam(entry.owner()),entry.ownerName()).getString();
-   if(location(text)||(entry.display()!=null&&location(entry.display().getString())))return true;
+   String display=entry.display()==null?"":entry.display().getString();
+   hollow|=location(text)||location(display);
+   if(t5)infernal|=Session.FORMAT.matcher(text+" "+display).replaceAll("").contains("(T5)");
+   if(hollow&&(!t5||infernal))return true;
   }
   return false;
  }

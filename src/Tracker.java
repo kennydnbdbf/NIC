@@ -21,6 +21,7 @@ public final class Tracker  {
   String raw=msg.getString();
   Waypoints.message(raw);
   long now=System.nanoTime()/1000000;
+  Poisons.message(m,raw,now);
   if(party&&raw.contains("Party")&&m.getConnection()!=null&&m.getCurrentServer()!=null){
    String cmd=replies.answer(m.getCurrentServer().ip,raw,now,session);
    if(cmd!=null)m.getConnection().sendCommand(cmd);

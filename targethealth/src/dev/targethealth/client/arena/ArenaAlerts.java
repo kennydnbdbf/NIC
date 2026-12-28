@@ -139,11 +139,14 @@ private static Path offFile() {
         int width = 0;
         for (String line : lines) width = Math.max(width, mc.font.width(line));
         int x = Math.max(6, Math.min(snowrain.ui.NicExtras.leftEdge(mc, g.guiWidth()), g.guiWidth() - width - 6)), y = g.guiHeight() / 3;
-        g.fill(x - 3, y - 3, x + width + 3, y + lines.size() * 10 + 1, 0x90000000);
-        for (int i = 0; i < lines.size(); i++) {
-            int color = risks.isEmpty() ? 0xFFBBBBBB : i == 0 ? 0xFF000000 | RED : 0xFFFFFFFF;
-            g.text(mc.font, lines.get(i), x, y + i * 10, color, true);
-        }
+        snowrain.ui.RavenWidget.ARENA.begin(g,x-3,y-3,width+6,lines.size()*10+4);
+        try {
+            g.fill(x - 3, y - 3, x + width + 3, y + lines.size() * 10 + 1, 0x90000000);
+            for (int i = 0; i < lines.size(); i++) {
+                int color = risks.isEmpty() ? 0xFFBBBBBB : i == 0 ? 0xFF000000 | RED : 0xFFFFFFFF;
+                g.text(mc.font, lines.get(i), x, y + i * 10, color, true);
+            }
+        } finally { g.pose().popMatrix(); }
     }
 
     private static void show(List<ArenaWatch.Alert> alerts) {
@@ -158,7 +161,7 @@ private static Path offFile() {
             if (Extras.graphics && Extras.arenaTitle) {
                 mc.gui.hud.setTimes(3, 50, 10);
                 mc.gui.hud.setSubtitle(Component.literal(a.detail()));
-                mc.gui.hud.setTitle(Component.literal(a.title()).withColor(RED));
+                mc.gui.hud.setTitle(snowrain.ui.RavenWidget.RISK.mark(Component.literal(a.title()).withColor(RED)));
             }
             mc.player.sendSystemMessage(Component.literal("[Arena] " + a.title() + ": " + a.detail()).withColor(RED));
         }

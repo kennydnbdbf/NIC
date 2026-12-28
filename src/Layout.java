@@ -21,8 +21,17 @@ public final class Layout extends Screen {
     private double grabX, grabY;
 
     private final Menu parent;
-    boolean preview;
-    Layout(Menu parent,boolean preview){this(parent);this.preview=preview;}
+    private static final int STATS=0,RAVEN=1,KUUDRA=2,NOTICES=3,ROSTER=4;
+    private static final String[] pages={"Status","Ravengard","Kuudra","Alerts","Roster"};
+    private int page,selected=RavenWidget.ZONE.ordinal();
+    private boolean toolsTop;
+    Layout(Menu parent,boolean preview){this(parent);page=preview?ROSTER:STATS;}
+    static Layout zone(Menu parent){
+        Layout editor=new Layout(parent);
+        editor.page=RAVEN;
+        editor.selected=RavenWidget.ZONE.ordinal();
+        return editor;
+    }
     public Layout() {this(null);}
     public Layout(Menu parent) {
         super(Component.literal("HUD layout"));
@@ -30,7 +39,7 @@ public final class Layout extends Screen {
         next = 0;
     }
 
-    private static double read(Properties p, String key) {
+    static double read(Properties p, String key) {
         try {
             double v = Double.parseDouble(p.getProperty(key, "-1"));
             return v >= 0 && v <= 1 ? v : -1;
@@ -40,6 +49,7 @@ public final class Layout extends Screen {
     }
 
     static void load(Properties p) {
+        for(RavenWidget panel:RavenWidget.PANELS)panel.load(p);
         snap = Boolean.parseBoolean(p.getProperty("hud.snap", "false"));
         for (int i=0;i<IDS.length;i++) {
             xs[i]=read(p, IDS[i]+".x");
@@ -48,6 +58,7 @@ public final class Layout extends Screen {
     }
 
     static void save(Properties p) {
+        for(RavenWidget panel:RavenWidget.PANELS)panel.save(p);
         p.setProperty("hud.snap",Boolean.toString(snap));
         for (int i=0;i<IDS.length;i++) {
             p.setProperty(IDS[i]+".x",Double.toString(xs[i]));
@@ -155,10 +166,79 @@ public final class Layout extends Screen {
         return -1;
     }
 
+    private boolean editable(){return page==RAVEN||page==KUUDRA||page==NOTICES;}
+    private RavenWidget[] panels(){
+        return page==KUUDRA?RavenWidget.TIMERS:page==NOTICES?RavenWidget.NOTICES:RavenWidget.RAVEN;
+    }
+    private void changePage(int id){
+        page=id;
+        selected=id==RAVEN?RavenWidget.ZONE.ordinal():0;
+        dragging=-1;
+    }
+    static Layout edit(Menu parent,RavenWidget target){
+        var editor=new Layout(parent);
+        for(int id:new int[]{RAVEN,KUUDRA,NOTICES}){
+            editor.changePage(id);
+            int i=java.util.Arrays.asList(editor.panels()).indexOf(target);
+            if(i>=0){editor.selected=i;return editor;}
+        }
+        throw new IllegalArgumentException(target.name());
+    }
+    private static final int[] buttonWidths={70,61,42,37,35,34};
+    private int toolsY(){return toolsTop?8:height-27;}
+    private int left(int i){
+        int l=(width-299)/2;
+        for(int k=0;k<i;k++)l+=buttonWidths[k]+4;
+        return l;
+    }
     private int button(double mx,double my) {
-        if (my>=height-28 && my<height-8)
-            for(int i=0;i<3;i++) if(Math.abs(mx-(width/2+(i-1)*80))<38) return i;
+        if(my>=toolsY()&&my<toolsY()+19)
+            for(int i=0;i<buttonWidths.length;i++)
+                if(mx>=left(i)&&mx<left(i)+buttonWidths[i]&&(i!=5||editable()))return i;
         return -1;
+    }
+    private boolean overPanel(RavenWidget panel,double mx,double my){
+        var b=panel.preview(width,height);
+        int pad=panel==RavenWidget.ZONE||panel==RavenWidget.PORTAL?Math.round(6*b.scale()):0;
+        return b.hit(mx,my)&&my>=b.y()+pad&&my<b.y()+b.h()-pad;
+    }
+    private int ravenHit(double mx,double my){
+        if(overPanel(panels()[selected],mx,my))return selected;
+        if(page==NOTICES)return -1;
+        for(int i=panels().length-1;i>=0;i--)
+            if(overPanel(panels()[i],mx,my))return i;
+        return -1;
+    }
+    private void panel(GuiGraphicsExtractor g,int i,boolean hot){
+        RavenWidget panel=panels()[i];
+        var b=panel.preview(width,height);
+        int x=b.x(),y=b.y(),r=x+b.w(),bottom=y+b.h();
+        // The countdown rows share a frame by default. Leave out its transparent padding.
+        if(panel==RavenWidget.ZONE||panel==RavenWidget.PORTAL){
+            int pad=Math.round(6*b.scale());
+            y+=pad;bottom-=pad;
+        }
+        if(page==KUUDRA){
+            KuudraHud.sample(g,panel);
+            if(hot){
+                int c=Prefs.accent();
+                g.fill(x-1,y,x,y+4,c);g.fill(x-1,y,x+3,y+1,c);
+                g.fill(r,bottom-4,r+1,bottom,c);g.fill(r-3,bottom-1,r+1,bottom,c);
+            }
+            return;
+        }
+        int ink=panel.enabled()?Styles.current().text():0xff93949b;
+        int accent=hot?Prefs.accent():Styles.current().line();
+        g.fill(x,y,r,bottom,hot?Styles.current().hover():Styles.current().page());
+        g.fill(x,y,r,y+1,accent);g.fill(x,bottom-1,r,bottom,accent);
+        g.fill(x,y,x+1,bottom,accent);g.fill(r-1,y,r,bottom,accent);
+        float zoom=Math.max(.25f,Math.min(1,Math.min((b.w()-2f)/font.width(panel.label),(bottom-y-1f)/font.lineHeight)));
+        var pose=g.pose();pose.pushMatrix();
+        try{
+            pose.translate(x+b.w()/2f,(y+bottom)/2f);
+            pose.scale(zoom,zoom);
+            g.centeredText(font,panel.label,0,-4,ink);
+        }finally{pose.popMatrix();}
     }
 
     @Override public boolean isPauseScreen() {return false;}
@@ -170,36 +250,67 @@ public final class Layout extends Screen {
             for(int j=0;j<width;j+=8) g.fill(j,0,j+1,height,0x14ffffff);
             for(int j=0;j<height;j+=8) g.fill(0,j,width,j+1,0x14ffffff);
         }
-        if(preview)Roster.preview(g);
-        int hover=dragging>=0?dragging:hit(mx,my);
-        for(int i=0;i<IDS.length;i++) if(i!=hover) widget(m,g,i,false);
-        if(hover>=0&&hover<IDS.length) widget(m,g,hover,true);
-        g.centeredText(font,preview?"Drag roster  /  Scroll to resize":"Drag widgets  /  Dimmed items are hidden",width/2,height-43,Styles.current().text());
-        int over=button(mx,my);
-        for(int i=0;i<3;i++) {
-            int cx=width/2+(i-1)*80;
-            g.fill(cx-38,height-28,cx+38,height-8,over==i?Styles.current().hover():Styles.current().page());
-            if(over==i || i==2 || (i==0 && snap)) g.fill(cx-38,height-10,cx+38,height-8,Prefs.accent());
-            g.centeredText(font,i==0?(snap?"Snap 8px: ON":"Snap 8px: OFF"):i==1?"Reset":"Done",cx,height-22,Styles.current().text());
+        String hint;
+        if(page==ROSTER){
+            Roster.preview(g);
+            hint="Drag roster  /  Scroll to resize";
+        }else if(editable()){
+            int hover=dragging>=0?dragging:ravenHit(mx,my);
+            int focus=hover<0?selected:hover;
+            if(page!=NOTICES)for(int i=0;i<panels().length;i++)if(i!=focus)panel(g,i,false);
+            panel(g,focus,true);
+            var active=panels()[focus];
+            hint=active.label+" "+active.percent+"%  /  "+(page==NOTICES?"Next for other alerts":"Drag or scroll to resize");
+        }else{
+            int hover=dragging>=0?dragging:hit(mx,my);
+            for(int i=0;i<IDS.length;i++) if(i!=hover) widget(m,g,i,false);
+            if(hover>=0&&hover<IDS.length) widget(m,g,hover,true);
+            hint="Drag widgets  /  Click Status to switch pages";
+        }
+        if(dragging>=0)return;
+        int over=button(mx,my),top=toolsY();
+        String[] names={pages[page]+" >",snap?"Snap 8px":"Snap off",editable()?"Reset 1":"Reset","Done",toolsTop?"Down":"Up","Next"};
+        if(editable()&&over==2)hint="Reset "+panels()[selected].label;
+        if(over==4)hint="Move toolbar";
+        if(over==5)hint="Select next panel, even when overlapped";
+        int ty=toolsTop?top+24:top-13;
+        g.fill(width/2-font.width(hint)/2-4,ty-2,width/2+font.width(hint)/2+4,ty+10,Styles.current().page());
+        g.centeredText(font,hint,width/2,ty,Styles.current().text());
+        for(int i=0;i<(editable()?6:5);i++){
+            int l=left(i),r=l+buttonWidths[i];
+            g.fill(l,top,r,top+19,over==i?Styles.current().hover():Styles.current().page());
+            if(over==i||i==0||i==3||(i==1&&snap))g.fill(l,top+17,r,top+19,Prefs.accent());
+            g.centeredText(font,names[i],(l+r)/2,top+5,Styles.current().text());
         }
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice) {
         if(e.button()!=InputConstants.MOUSE_BUTTON_LEFT) return false;
         int b=button(e.x(),e.y());
-        if(b==0){snap=!snap;Prefs.save();}
-        else if(b==1&&preview){Roster.cfg.posX=1;Roster.cfg.posY=.01;Roster.cfg.scale=.7f;Roster.dirty=true;}
-        else if(b==1) {
-            java.util.Arrays.fill(xs,-1);
-            java.util.Arrays.fill(ys,-1);Prefs.save();
-        } else if(b==2) onClose();
-        else {
-            if(preview&&e.x()>=HudRenderer.lastX&&e.y()>=HudRenderer.lastY&&e.x()<HudRenderer.lastX+HudRenderer.lastW&&e.y()<HudRenderer.lastY+HudRenderer.lastH){
-                dragging=99;grabX=e.x()-HudRenderer.lastX;grabY=e.y()-HudRenderer.lastY;return true;
+        if(b==0)changePage((page+1)%pages.length);
+        else if(b==1){snap=!snap;Prefs.save();}
+        else if(b==2){
+            if(page==ROSTER){Roster.cfg.posX=1;Roster.cfg.posY=.01;Roster.cfg.scale=.7f;Roster.dirty=true;Roster.save();}
+            else if(editable())panels()[selected].reset();
+            else {java.util.Arrays.fill(xs,-1);java.util.Arrays.fill(ys,-1);}
+            Prefs.save();
+        }else if(b==3)onClose();
+        else if(b==4)toolsTop=!toolsTop;
+        else if(b==5)selected=(selected+1)%panels().length;
+        else if(page==ROSTER){
+            if(e.x()>=HudRenderer.lastX&&e.y()>=HudRenderer.lastY&&e.x()<HudRenderer.lastX+HudRenderer.lastW&&e.y()<HudRenderer.lastY+HudRenderer.lastH){
+                dragging=99;grabX=e.x()-HudRenderer.lastX;grabY=e.y()-HudRenderer.lastY;
             }
-            if(preview)return true;
+        }else if(editable()){
+            dragging=ravenHit(e.x(),e.y());
+            if(dragging>=0){
+                selected=dragging;
+                var box=panels()[selected].preview(width,height);
+                grabX=e.x()-box.x();grabY=e.y()-box.y();
+            }
+        }else{
             dragging=hit(e.x(),e.y());
-            if(dragging>=0) {
+            if(dragging>=0){
                 grabX=e.x()-x(dragging,width);
                 grabY=e.y()-y(dragging,height);
             }
@@ -214,14 +325,29 @@ public final class Layout extends Screen {
         if(dragging==99){
             Roster.cfg.posX=Math.clamp(l/width,0d,1d);Roster.cfg.posY=Math.clamp(t/height,0d,1d);Roster.dirty=true;return true;
         }
+        if(editable()){
+            var panel=panels()[dragging];
+            panel.move(width,height,l,t,panel.preview(width,height));return true;
+        }
         xs[dragging]=Math.clamp(l/Math.max(1,width-widths[dragging]),0d,1d);
         ys[dragging]=Math.clamp(t/Math.max(1,height-H),0d,1d);
         return true;
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent e) {if(dragging>=0)Prefs.save();dragging=-1;return true;}
+    @Override public boolean mouseReleased(MouseButtonEvent e) {if(dragging>=0){Prefs.save();Roster.save();}dragging=-1;return true;}
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
-        if(!preview)return false;
+        if(dragging>=0)return false;
+        if(editable()){
+            int hit=ravenHit(x,y);
+            if(hit<0||button(x,y)>=0)return false;
+            selected=hit;
+            var panel=panels()[hit];
+            var before=panel.preview(width,height);
+            panel.percent=Math.clamp(panel.percent+(int)Math.signum(dy)*5,50,200);
+            panel.move(width,height,before.x(),before.y(),panel.preview(width,height));
+            return true;
+        }
+        if(page!=ROSTER)return false;
         Roster.cfg.scale=Math.clamp(Roster.cfg.scale+.05f*(float)Math.signum(dy),.25f,3f);
         Roster.dirty=true;return true;
     }

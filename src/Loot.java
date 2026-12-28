@@ -138,7 +138,7 @@ public final class Loot {
   int i=best(n,j->score(menu.getSlot(j).getItem(),minimum,takeCraftingMaterials),j->menu.getSlot(j).mayPickup(p)&&fits(menu,n,menu.getSlot(j).getItem()));
   if(mode==Mode.OFF||!available)return false;
   if(i<0){
-   if(mode==Mode.SMART)mc.gui.hud.setOverlayMessage(Component.literal("NIC | No eligible stack fits"),false);
+   if(mode==Mode.SMART)mc.gui.hud.setOverlayMessage(snowrain.ui.RavenWidget.LOOT.mark(Component.literal("NIC | No eligible stack fits")),false);
    return mode==Mode.SMART;
   }
   mc.gameMode.handleContainerInput(menu.containerId,i,0,ContainerInput.QUICK_MOVE,p);
