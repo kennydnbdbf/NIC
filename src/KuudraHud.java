@@ -85,14 +85,14 @@ public final class KuudraHud {
   hot.add("Rend pull tracker",34,308,412,72);
  }
  static void load(Properties p){
-  PearlRoutes.load(p);
+  PearlRoutes.load(p);KuudraStats.load(p);
   for(var o:Option.values())o.active=Boolean.parseBoolean(p.getProperty("kuudra.hud."+o.name()));
   window=Alerts.number(p,"kuudra.hud.swing",300,100,2000)/100*100;
   expansion=Alerts.number(p,"kuudra.hud.expansion",5,0,20);
   style=Alerts.number(p,"kuudra.hud.ratStyle",2,0,2);
  }
  static void save(Properties p){
-  PearlRoutes.save(p);
+  PearlRoutes.save(p);KuudraStats.save(p);
   for(var o:Option.values())p.setProperty("kuudra.hud."+o.name(),""+o.active);
   p.setProperty("kuudra.hud.swing",""+window);
   p.setProperty("kuudra.hud.expansion",""+expansion);
@@ -121,6 +121,7 @@ public final class KuudraHud {
  }
  private static void message(Component msg,boolean overlay){
   if(overlay)return;
+  KuudraStats.message(Minecraft.getInstance(),msg.getString());
   int phase=KuudraTiming.phaseOf(msg.getString());
   if(phase<0)return;
   var m=Minecraft.getInstance();
@@ -214,6 +215,7 @@ public final class KuudraHud {
  static void sample(GuiGraphicsExtractor g,RavenWidget panel){
   var m=Minecraft.getInstance();
   switch(panel){
+   case SPLITS,SUPPLIES->KuudraStats.panel(g,panel,true);
    case BUILD->bar(m,g,panel,"Build progress","72%",.72f,Styles.current().accent());
    case EATEN->bar(m,g,panel,"Eaten in",Option.TICKS.active?"8 ticks":"0.40 s",8/27f,0xffff856e);
    case BACKBONE->backbone(m,g,10,false);

@@ -3,7 +3,7 @@ import java.util.*;
 import java.util.regex.Pattern;
 public final class Party {
  private static final Pattern REQUEST=Pattern.compile("^Party > (?:\\[[^\\]\\r\\n:]{1,24}\\] )?[a-zA-Z0-9_]{1,16}:\\h*!deathcount\\h*$",Pattern.CASE_INSENSITIVE);
- static final Pattern HOST=Pattern.compile("^(?:[a-z0-9-]+\\.)*hypixel\\.net\\.?(?::[0-9]{1,5})?$",Pattern.CASE_INSENSITIVE);
+ public static final Pattern HOST=Pattern.compile("^(?:[a-z0-9-]+\\.)*hypixel\\.net\\.?(?::[0-9]{1,5})?$",Pattern.CASE_INSENSITIVE);
  private long next;
  public String answer(String host,String raw,long now,Session s){
   if(now<next||raw.length()>512||host==null||!HOST.matcher(host).matches())return null;

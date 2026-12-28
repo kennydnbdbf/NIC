@@ -121,7 +121,7 @@ if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
     raise ValueError("Expected a numeric release version")
 out = Path("dist")
 out.mkdir(exist_ok=True)
-jar = out / f"NECRONISCOOL-NIC-{version}-mc26.3.jar"
+jar = out / f"NECRONISCOOL-{version}.jar"
 jar.write_bytes(pack(outer))
 print(jar, hashlib.sha256(jar.read_bytes()).hexdigest())
 if "GITHUB_OUTPUT" in os.environ:

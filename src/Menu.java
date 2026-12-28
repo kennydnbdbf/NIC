@@ -18,8 +18,8 @@ public final class Menu extends Screen {
  record Spot(String title,double x,double y,double w,double h){}
  static final int FINDER=22,SIDE=216,PIC=480,TOP=76;
  static final int[] order={0,6,21,2,20,3,7,1,8,5,4};
- static final int GENERAL=6,P1=24,P2=25,P3=26,P4=27;
- static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={GENERAL,P1,P2,P3,P4};
+ static final int GENERAL=6,P1=24,P2=25,P3=26,P4=27,STATS=28;
+ static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={GENERAL,P1,P2,P3,P4,STATS};
  static final String[] ravenNames={"ESP","Chests","Loot","Alerts","Roster","Combat","Map","Bars","Killswitch","Finder","Salvage"};
  static final int[] headings={0,3,8};
  static final String[] headingNames={"GAME MODES","DISPLAY","INPUT"};
@@ -43,7 +43,7 @@ public final class Menu extends Screen {
  int page(){return tab;}
  static String category(int id){
   return switch(id){
-   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case GENERAL->"General";case P1->"P1 · Supplies";case P2->"P2 · Build";case P3->"P3 · Stun";case P4->"P4 · Rend";case 5->"Commands";case 7->"Camera";case 8->"Chat";case 9->"Chests";case 10->"Loot";
+   case 0->"ESP";case 1->"KastSize";case 2->"HUD";case 3->"Style";case 4->"Keys";case STATS->"Statistics";case GENERAL->"General";case P1->"P1 · Supplies";case P2->"P2 · Build";case P3->"P3 · Stun";case P4->"P4 · Rend";case 5->"Commands";case 7->"Camera";case 8->"Chat";case 9->"Chests";case 10->"Loot";
    case 11->"Alerts";case 15->"Player list";case 16->"Combat";case 17->"Map";case 18->"Health bars";case 19->"Killswitch";case 20->"Graphics";case 21->"Snowtris";
    case FINDER->"Material finder";case 23->"Salvage";default->"";
   };
@@ -217,9 +217,10 @@ public final class Menu extends Screen {
   if(tab==GENERAL||flat())HeldClicks.settings(this);
   KuudraActions.settings(this);
   KuudraHud.settings(this);
+  RunHistory.settings(this);
   for(var panel:RavenWidget.TIMERS){
-   int id=P2+panel.ordinal()-RavenWidget.BUILD.ordinal();
-   add(id,"Position "+panel.label.toLowerCase(Locale.ROOT),"Drag or scroll to resize all three Kuudra timers.","Edit HUD",()->minecraft.gui.setScreen(Layout.edit(this,panel)));
+   int id=panel.ordinal()>RavenWidget.BACKBONE.ordinal()?STATS:P2+panel.ordinal()-RavenWidget.BUILD.ordinal();
+   add(id,"Position "+panel.label.toLowerCase(Locale.ROOT),"Drag or scroll to resize Kuudra widgets.","Edit HUD",()->minecraft.gui.setScreen(Layout.edit(this,panel)));
   }
   group(P3,"Auto GFS poisons","Auto GFS poisons","Refill arrow poison when Elle announces the Ballista is ready.",poisonGfs,()->poisonGfs=!poisonGfs,()->{
    add(P3,"Arrow poison","Choose one poison to refill from sacks.",twilight?"Twilight":"Toxic",()->twilight=!twilight);
@@ -594,7 +595,7 @@ public final class Menu extends Screen {
   wither(h,a);
   h.text("NECRONISCOOL",94,24,23,true,fg);
   double badge=108+Hd.width("NECRONISCOOL",23,true);
-  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("1.2.0",badge+32,29,15,true,a);
+  h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center("2.0.0",badge+32,29,15,true,a);
   if(theme==4)for(int i=0;i<6;i++){
    double x=420+27*i,y=22+(i*17)%23;
    h.rect(x,0,1.5,y,0x99ffce89);h.round(x-5,y,12,12,6,i%2==0?a:0xff9aefbd);

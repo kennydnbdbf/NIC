@@ -1,6 +1,6 @@
 # NIC (NECRONISCOOL)
 
-**[Download the latest NIC JAR](https://github.com/kennydnbdbf/NIC/releases/latest/download/NIC.jar)** · Minecraft 26.3 · Fabric
+**[Get the latest NIC JAR](https://github.com/snowrain27/NIC/releases/latest)** · Minecraft 26.3 · Fabric
 
 NIC is a client-side Fabric mod for Minecraft 26.3.
 
@@ -20,6 +20,10 @@ For Ravengard, install [Ravengard Plus](https://modrinth.com/mod/ravengardplus).
 - **NIC salvage menu** replaces the server's salvaging screen. Salvaging takes two clicks, and **Normal view** brings the server's screen back. You can turn it off on the **Salvage** page.
 
 ## Kuudra
+
+Open **Kuudra → Statistics** to compare phase times, find your fastest parties and review chest rewards. Run history stays on your computer. Use `/nic hud` to move the splits and supply tracker.
+
+For profit estimates, turn on **Online prices** under **Profit tracker** or enter your own prices. Claims with missing prices or unknown costs stay visible but don’t count toward profit.
 
 **Death Tracker** counts starts, restarts, and failed runs. Use `/kdeaths` to see the session report yourself. If you want the party to be able to ask for it, turn on **Party !deathcount**. Anyone in party chat can then type `!deathcount` to get a reply. Run `/kdeaths reset` to clear the session.
 

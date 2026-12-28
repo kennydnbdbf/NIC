@@ -15,14 +15,14 @@ public enum RavenWidget {
     MAP("Minimap"), TEAM("Teammates"), ZONE("Zone timer"), PORTAL("Portal waves"), ARENA("Outside risk"),
     POTION("Potion reminder"), BOSS("Gold boss bar"), HEALTH("Health"), STAMINA("Stamina"),
     TARGET("Target health"), HIT("Last hit"), HOTBAR("Hotbar"),
-    BUILD("Build progress"), EATEN("Eaten timer"), BACKBONE("Backbone timer"),
+    BUILD("Build progress"), EATEN("Eaten timer"), BACKBONE("Backbone timer"), SPLITS("Run splits"), SUPPLIES("Supply tracker"),
     LOW("Low health"), PICKUP("Rare loot"), RISK("Arena warning"), FIGHT("Fight nearby"),
     RARE("Rare mob"), GEAR("Gear alert"), REQUEST("Party request"),
     LOOT("Loot feedback"), ROUTE("Boss route"), CLICK("Clicker status"), KILL("Killswitch"), MAP_NOTE("Map feedback");
 
     static final RavenWidget[] PANELS=values();
     static final RavenWidget[] RAVEN=java.util.EnumSet.range(MAP,HOTBAR).toArray(RavenWidget[]::new);
-    static final RavenWidget[] TIMERS={BUILD,EATEN,BACKBONE};
+    static final RavenWidget[] TIMERS={BUILD,EATEN,BACKBONE,SPLITS,SUPPLIES};
     static final RavenWidget[] NOTICES=java.util.EnumSet.range(LOW,MAP_NOTE).toArray(RavenWidget[]::new);
     final String label;
     private double x=-1, y=-1;
@@ -51,7 +51,7 @@ public enum RavenWidget {
         return false;
     }
     void reset(){x=y=-1;percent=100;}
-    private String prefix(){return (ordinal()>=BUILD.ordinal()&&ordinal()<=BACKBONE.ordinal()?"hud.kuudra.":"hud.raven.")+name()+".";}
+    private String prefix(){return (ordinal()>=BUILD.ordinal()&&ordinal()<=SUPPLIES.ordinal()?"hud.kuudra.":"hud.raven.")+name()+".";}
     void load(Properties p){
         String key=prefix();
         x=Layout.read(p,key+"x");
@@ -111,6 +111,8 @@ public enum RavenWidget {
     Box preview(int w,int h){
         int boss=GildedBar.serverWidth(w);
         return switch(this){
+            case SPLITS -> box(w,h,8,28,154,72);
+            case SUPPLIES -> box(w,h,w-120,28,112,60);
             case BACKBONE -> box(w,h,(w-90)/2,h/2+44,90,25);
             case BUILD,EATEN -> box(w,h,(w-128)/2,h/2+21+(ordinal()-EATEN.ordinal())*23,128,21);
             case HOTBAR -> box(w,h,w/2-92,h-23,184,23);

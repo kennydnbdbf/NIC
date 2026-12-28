@@ -13,7 +13,7 @@ public final class Client implements ClientModInitializer {
   nic.kuudra.Waypoints.register();
   ClientCommandRegistrationCallback.EVENT.register((d,r)->d.register(ClientCommands.literal("tetris").executes(c->{Flux.request=true;return 1;})));
   net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Flux::openRequested);
-  KuudraHud.register();
+  KuudraHud.register();KuudraStats.register();
   KuudraActions.register();
   net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(m->{
    Scout.tick(m);
@@ -32,7 +32,7 @@ public final class Client implements ClientModInitializer {
 
    Roster.draw(m,g);FloorMarkers.draw(m,g,t.getGameTimeDeltaPartialTick(false));
    nic.kuudra.WaypointDraw.draw(m,g);
-   KuudraHud.draw(m,g);
+   KuudraHud.draw(m,g);KuudraStats.draw(m,g);
    if(hud&&m.player!=null&&m.gui.screen()==null)Layout.draw(m,g);
   });
  }
