@@ -71,5 +71,5 @@ jobs:
             exit 1
           fi
           gh release create "$tag" "dist/$jar" --target "$GITHUB_SHA" --latest \
-            --title "NIC $VERSION for Minecraft 26.3 Â· Build $GITHUB_RUN_NUMBER" \
+            --title "NIC $VERSION for Minecraft 26.3" \
             --notes "Download $jar and replace your old NIC JAR. Requires Java 25+, Fabric Loader 0.20.1+ and Fabric API for Minecraft 26.3."
