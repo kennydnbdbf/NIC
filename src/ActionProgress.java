@@ -9,9 +9,9 @@ import snowrain.ui.KuudraActions;
 @Mixin(ClientPacketListener.class)
 abstract class ActionProgress {
  @Inject(method="setActionBarText",at=@At("TAIL"))
- private void nicCrateBar(ClientboundSetActionBarTextPacket p,CallbackInfo ci){KuudraActions.progress(p.text());}
+ private void nicCrateBar(ClientboundSetActionBarTextPacket p,CallbackInfo ci){KuudraActions.progress(p.text());snowrain.ui.KuudraHud.pearlProgress(p.text());}
  @Inject(method="setTitleText",at=@At("TAIL"))
- private void nicCrateTitle(ClientboundSetTitleTextPacket p,CallbackInfo ci){KuudraActions.progress(p.text());}
+ private void nicCrateTitle(ClientboundSetTitleTextPacket p,CallbackInfo ci){KuudraActions.progress(p.text());snowrain.ui.KuudraHud.pearlProgress(p.text());}
  @Inject(method="setSubtitleText",at=@At("TAIL"))
- private void nicCrateSubtitle(ClientboundSetSubtitleTextPacket p,CallbackInfo ci){KuudraActions.progress(p.text());}
+ private void nicCrateSubtitle(ClientboundSetSubtitleTextPacket p,CallbackInfo ci){KuudraActions.progress(p.text());snowrain.ui.KuudraHud.pearlProgress(p.text());}
 }

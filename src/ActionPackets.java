@@ -17,6 +17,7 @@ abstract class ActionPackets {
  }
  @Inject(method="send",at=@At("TAIL"))
  private void nicCastRod(Packet<?> packet,CallbackInfo ci){
+  if(packet instanceof net.minecraft.network.protocol.game.ServerboundPunchPacket||packet instanceof net.minecraft.network.protocol.game.ServerboundAttackPacket)KuudraActions.attackSent();
   if(packet instanceof ServerboundUseItemPacket use&&use.hand()==InteractionHand.MAIN_HAND)KuudraActions.cast();
  }
 }

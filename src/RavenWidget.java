@@ -18,11 +18,11 @@ public enum RavenWidget {
     BUILD("Build progress"), EATEN("Eaten timer"), BACKBONE("Backbone timer"), SPLITS("Run splits"), SUPPLIES("Supply tracker"),
     LOW("Low health"), PICKUP("Rare loot"), RISK("Arena warning"), FIGHT("Fight nearby"),
     RARE("Rare mob"), GEAR("Gear alert"), REQUEST("Party request"),
-    LOOT("Loot feedback"), ROUTE("Boss route"), CLICK("Clicker status"), KILL("Killswitch"), MAP_NOTE("Map feedback");
+    LOOT("Loot feedback"), ROUTE("Boss route"), CLICK("Clicker status"), KILL("Killswitch"), MAP_NOTE("Map feedback"), KUUDRA_HP("Kuudra health"), CHESTS("Chest counter");
 
     static final RavenWidget[] PANELS=values();
     static final RavenWidget[] RAVEN=java.util.EnumSet.range(MAP,HOTBAR).toArray(RavenWidget[]::new);
-    static final RavenWidget[] TIMERS={BUILD,EATEN,BACKBONE,SPLITS,SUPPLIES};
+    static final RavenWidget[] TIMERS={BUILD,EATEN,BACKBONE,SPLITS,SUPPLIES,KUUDRA_HP,CHESTS};
     static final RavenWidget[] NOTICES=java.util.EnumSet.range(LOW,MAP_NOTE).toArray(RavenWidget[]::new);
     final String label;
     private double x=-1, y=-1;
@@ -50,13 +50,13 @@ public enum RavenWidget {
         }
         return false;
     }
-    void reset(){x=y=-1;percent=100;}
-    private String prefix(){return (ordinal()>=BUILD.ordinal()&&ordinal()<=SUPPLIES.ordinal()?"hud.kuudra.":"hud.raven.")+name()+".";}
+    void reset(){x=y=-1;percent=this==CHESTS?130:100;}
+    private String prefix(){return (ordinal()>=BUILD.ordinal()&&ordinal()<=SUPPLIES.ordinal()||this==KUUDRA_HP||this==CHESTS?"hud.kuudra.":"hud.raven.")+name()+".";}
     void load(Properties p){
         String key=prefix();
         x=Layout.read(p,key+"x");
         y=Layout.read(p,key+"y");
-        percent=Alerts.number(p,key+"scale",100,50,200);
+        percent=Alerts.number(p,key+"scale",this==CHESTS?130:100,50,400);
     }
     void save(Properties p){
         String key=prefix();
@@ -112,6 +112,8 @@ public enum RavenWidget {
         int boss=GildedBar.serverWidth(w);
         return switch(this){
             case SPLITS -> box(w,h,8,20,128,112);
+            case CHESTS -> box(w,h,w/2+96,h-54,46,11);
+            case KUUDRA_HP -> box(w,h,(w-128)/2,26,128,26);
             case SUPPLIES -> box(w,h,w-156,20,148,94);
             case BACKBONE -> box(w,h,(w-90)/2,h/2+44,90,25);
             case BUILD,EATEN -> box(w,h,(w-128)/2,h/2+21+(ordinal()-EATEN.ordinal())*23,128,21);

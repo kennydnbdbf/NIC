@@ -31,7 +31,7 @@ jobs:
       - name: Compile and verify both mods
         id: compile
         run: python3 ci/build.py
-      - name: Test Kuudra run history and profit calculations
+      - name: Test Kuudra run history
         run: |
           javac -proc:none -encoding UTF-8 -cp '.build/deps/*' -d .build/tests src/KuudraTiming.java src/RunBook.java tests/RunBookTest.java
           java -cp '.build/deps/*:.build/tests' snowrain.ui.RunBookTest

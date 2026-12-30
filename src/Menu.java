@@ -14,7 +14,9 @@ import static snowrain.ui.Prefs.*;
 
 public final class Menu extends Screen {
  record Section(String name,Runnable children){}
- record Row(int tab,String title,String hint,String value,Runnable run,Section header,boolean child,String location){}
+ record Row(int tab,String title,String hint,String value,Runnable run,Section header,boolean child,String location){
+  String displayName(){return header==null?title:header.name;}
+ }
  record Spot(String title,double x,double y,double w,double h){}
  static final int FINDER=22,SIDE=216,PIC=480,TOP=76;
  static final int[] order={0,6,21,2,20,3,7,1,8,5,4};
@@ -190,10 +192,15 @@ public final class Menu extends Screen {
    if(!hay.contains(word))return false;
   return true;
  }
+ static final int SWING=5;
+ private boolean validWindow(){
+  String value=editor.getValue();
+  return value.matches("[0-9]{3,4}")&&Integer.parseInt(value)>=100&&Integer.parseInt(value)<=1000;
+ }
  void edit(int id){
   editing=id;searching=false;listening=0;
-  editor.setMaxLength(id==4?32:id==3?64:256);
-  editor.setValue(id==4?Pickup.title:id==3?Alerts.title:ChatKeys.messages[id]);
+  editor.setMaxLength(id==SWING?32:id==4?32:id==3?64:256);
+  editor.setValue(id==SWING?Integer.toString(KuudraHud.window):id==4?Pickup.title:id==3?Alerts.title:ChatKeys.messages[id]);
   setFocused(editor);editor.setFocused(true);
   editor.moveCursorToEnd(false);editor.setHighlightPos(0);
  }
@@ -203,7 +210,8 @@ public final class Menu extends Screen {
  }
  void commit(){
   String value=editor.getValue();
-  if(editing==4)Pickup.title=value.isBlank()?Pickup.DEFAULT:value;
+  if(editing==SWING){if(!validWindow())return;KuudraHud.window=Integer.parseInt(value);}
+  else if(editing==4)Pickup.title=value.isBlank()?Pickup.DEFAULT:value;
   else if(editing==3)Alerts.title=value.isBlank()?Alerts.DEFAULT:value.strip();
   else{
    if(!value.isBlank()&&!ChatKeys.validText(value))return;
@@ -214,7 +222,7 @@ public final class Menu extends Screen {
  }
  boolean editingRow(Row r){
   if(editing<0)return false;
-  return r.title.equals(editing==4?"Pickup text":editing==3?"Alert title":"Message "+(editing+1));
+  return r.title.equals(editing==SWING?"Rend swing window":editing==4?"Pickup text":editing==3?"Alert title":"Message "+(editing+1));
  }
  boolean duplicate(int k){if((listening!=10&&k==Scout.key)||(listening!=11&&k==HeldClicks.key(11))||(listening!=12&&k==HeldClicks.key(12)))return true;for(int i=0;i<3;i++)if(listening!=4+i&&ChatKeys.keys[i]==k)return true;return false;}
  String notice="";
@@ -252,10 +260,6 @@ public final class Menu extends Screen {
   KuudraActions.settings(this);
   KuudraHud.settings(this);
   RunHistory.settings(this);
-  for(var panel:RavenWidget.TIMERS){
-   int id=panel.ordinal()>RavenWidget.BACKBONE.ordinal()?STATS:P2+panel.ordinal()-RavenWidget.BUILD.ordinal();
-   add(id,"Position "+panel.label.toLowerCase(Locale.ROOT),"Drag or scroll to resize Kuudra widgets.","Edit HUD",()->minecraft.gui.setScreen(Layout.edit(this,panel)));
-  }
   group(P3,"Auto GFS poisons","Auto GFS poisons","Refill arrow poison when Elle announces the Ballista is ready.",poisonGfs,()->poisonGfs=!poisonGfs,()->{
    add(P3,"Arrow poison","Choose one poison to refill from sacks.",twilight?"Twilight":"Toxic",()->twilight=!twilight);
    add(P3,"Poison target","Total to carry, including poison already in your inventory.",poisonTarget,()->{});
@@ -347,7 +351,6 @@ public final class Menu extends Screen {
    add(15,"Refresh interval","20 ticks per second",c.refreshTicks+" ticks",()->{});
    add(15,"Hide with Tab","Avoid covering the vanilla player list",c.hideWithTab,()->c.hideWithTab=!c.hideWithTab);
   });
-  add(15,"Preview & position","Drag, snap and resize a sample roster","Edit",()->minecraft.gui.setScreen(new Layout(this,true)));
   group(15,"Panel layout","Panel layout","Scale, opacity and row spacing",null,null,()->{
    add(15,"Roster scale","Size before auto fit",current("Roster scale")+"%",()->{});
    add(15,"Panel opacity","Background strength",c.backgroundOpacity+"%",()->{});
@@ -484,7 +487,7 @@ public final class Menu extends Screen {
   add(1,"Stretch view","Change the camera aspect ratio",k.enabled,()->k.enabled=!k.enabled);
   add(1,"Aspect preset","Click to cycle standard ratios",k.useCustomAspect?"Custom":k.getPresetEnum().getDisplayName(),()->{
    var a=AspectPreset.values();k.setPreset(a[(k.getPresetEnum().ordinal()+1)%a.length]);k.useCustomAspect=false;});
-  add(1,"Custom ratio","Use the slider below",k.useCustomAspect,()->k.useCustomAspect=!k.useCustomAspect);
+  add(1,"Custom ratio","Use the aspect slider",k.useCustomAspect,()->k.useCustomAspect=!k.useCustomAspect);
   add(1,"Aspect slider","Drag to set 1.00 to 3.00",String.format(Locale.ROOT,"%.2f",k.customAspect),()->{});
   add(1,"Disable camera shake","Steadier view during damage",k.disableCameraShake,()->k.disableCameraShake=!k.disableCameraShake);
   add(1,"Chat feedback","KastSize messages",k.showChatMessages,()->k.showChatMessages=!k.showChatMessages);
@@ -495,9 +498,6 @@ public final class Menu extends Screen {
   add(2,"Frame rate","Frames per second",fps,()->fps=!fps);
   add(2,"Coordinates","Show your block position",coords,()->coords=!coords);
   add(2,"Session timer","Minutes since connecting",timer,()->timer=!timer);
-  add(2,"Ravengard HUD","Move the map, timers, bars and combat panels.","Edit",()->minecraft.gui.setScreen(Layout.zone(this)));
-  add(2,"Kuudra HUD","Position Build progress, Eaten and Backbone.","Edit",()->minecraft.gui.setScreen(Layout.edit(this,RavenWidget.BUILD)));
-  add(2,"Alert positions","Move individual titles and messages. Next selects another alert.","Edit",()->minecraft.gui.setScreen(Layout.edit(this,RavenWidget.LOW)));
   add(2,"Edit layout","Drag widgets and toggle grid snapping","/nic hud",()->minecraft.gui.setScreen(new Layout(this)));
   add(2,"Ping","Server-reported latency in ms",ping,()->ping=!ping);
   add(2,"Server TPS","Estimated from world time updates",tps,()->tps=!tps);
@@ -523,7 +523,23 @@ public final class Menu extends Screen {
   if(in(kuudraTabs,tab)||flat())kuudra();
   if(flat()&&matches("Ravengard Material finder crafting materials"))
    add(22,"Material finder","Find salvage sources","Open",()->navigate(22));
+  sortFeatures();
   clampScroll();
+ }
+ // Sort visible feature names as units. Their controls keep the order defined by the feature.
+ private void sortFeatures(){
+  if(flat()){
+   rows.sort(Comparator.comparing(Row::title,String.CASE_INSENSITIVE_ORDER));
+   return;
+  }
+  var features=new ArrayList<List<Row>>();
+  for(Row row:rows){
+   if(!row.child||features.isEmpty())features.add(new ArrayList<>());
+   features.getLast().add(row);
+  }
+  features.sort(Comparator.comparing(group->group.getFirst().displayName(),String.CASE_INSENSITIVE_ORDER));
+  rows.clear();
+  for(var group:features)rows.addAll(group);
  }
  double height(Row r){return grid(r)?240:tab==3&&!flat()?53:slider(r.title)||r.title.equals("Aspect slider")?87:70;}
  double panelX(){return previewing()?SIDE+PIC:SIDE;}
@@ -777,7 +793,7 @@ public final class Menu extends Screen {
    tx+=30;
   }
   boolean compact=tab==3&&!flat();
-  String title=r.header!=null?r.header.name:r.title;
+  String title=r.displayName();
   double room=end-controlWidth(r)-tx-16;
   h.text(Hd.fit(title,room,18,true),tx,compact||r.hint.isBlank()?mid-11:y+10,18,true,locked?t.muted():t.text());
   if(flat()){
@@ -790,7 +806,7 @@ public final class Menu extends Screen {
   if(editingRow(r)){
    h.round(tx-6,y+33,end-tx-120,27,6,t.page());
    typed(h,editor,tx,y+36,end-tx-136,16,true,t);
-   h.right("Enter saves",end,y+36,15,true,t.accent());return;
+   h.right(editing==SWING&&!validWindow()?"100-1000 ms":"Enter saves",end,y+36,15,true,t.accent());return;
   }
   if(compact){
    if(!swatch(r))h.text(Hd.fit(r.hint,hintWidth(r)-174,15,false),tx+174,mid-9,15,false,t.muted());
@@ -907,18 +923,11 @@ public final class Menu extends Screen {
   if(mx<SIDE||my<LIST||my>=Hd.H-12||mx>=Hd.W)return true;
   if(wide()){Finder.scroll(mx-SIDE,my-LIST,dy);return true;}
   collect();
-  double at=LIST-scroll;
-  if(my>=LIST&&mx>=panelX())for(Row r:rows){
-   double height=height(r);
-   // Only on the bar itself, so scrolling the list doesn't change settings on the way
-   if(slider(r.title)&&my>=at+53&&my<at+74&&mx>=panelX()+36+(r.child?23:0)&&mx<=Hd.W-37){updateSlider(r.title,current(r.title)+(int)Math.signum(dy));Roster.save();Prefs.save();return true;}
-   at+=height;
-  }
   scroll-=dy*70;clampScroll();paint=true;return true;
  }
  public boolean charTyped(CharacterEvent e){
   dirty=true;
-  if(editing>=0){editor.charTyped(e);return true;}
+  if(editing>=0){if(editing!=SWING||e.codepoint()>=48&&e.codepoint()<=57)editor.charTyped(e);return true;}
   if(searching){search.charTyped(e);return true;}
   return wide()&&Finder.type(e);
  }

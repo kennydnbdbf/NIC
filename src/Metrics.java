@@ -22,6 +22,12 @@ public final class Metrics {
   var id=m.getConnection().getLocalGameProfile().id();
   for(var entry:packet.entries())if(id.equals(entry.profileId())){rates.ping(entry.latency(),System.nanoTime());break;}
  }
+ static long supplyDelay(Minecraft m){
+  sync(m);
+  long now=System.nanoTime();
+  double t=rates.tps(now);
+  return 10000+Math.min(4000,(t>0?Math.max(0,Math.round((20-t)*220)):0)+2L*Math.max(0,rates.latency(now)-120));
+ }
  static String ping(Minecraft m,long now){
   sync(m);
   if(m.hasSingleplayerServer())return "Local";

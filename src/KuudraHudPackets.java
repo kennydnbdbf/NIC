@@ -10,7 +10,18 @@ import snowrain.ui.KuudraHud;
 @Mixin(ClientPacketListener.class)
 abstract class KuudraHudPackets {
  @Inject(method="handleSetEntityData",at=@At("TAIL"))
- private void nicRend(ClientboundSetEntityDataPacket packet,CallbackInfo ci){KuudraHud.health(packet.id());}
+ private void nicRend(ClientboundSetEntityDataPacket packet,CallbackInfo ci){KuudraHud.health(packet);}
+ @Inject(method="handleSetEquipment",at=@At("TAIL"))
+ private void nicEquipment(ClientboundSetEquipmentPacket p,CallbackInfo ci){snowrain.ui.RendSignals.equipment(p);}
+ @Inject(method="handleSwingAnimation",at=@At("TAIL"))
+ private void nicSwing(ClientboundSwingAnimationPacket p,CallbackInfo ci){
+  snowrain.ui.RendSignals.swing(p);
+  var m=net.minecraft.client.Minecraft.getInstance();
+  if(m.level!=null&&m.level.getEntity(p.entityId()) instanceof net.minecraft.world.entity.player.Player q&&q!=m.player)
+   KuudraHud.swing(q,"packet "+p.hand());
+ }
+ @Inject(method="handleSoundEvent",at=@At("TAIL"))
+ private void nicSound(ClientboundSoundPacket p,CallbackInfo ci){snowrain.ui.RendSignals.sound(p);}
  @Inject(method="handleUpdateMobEffect",at=@At("TAIL"))
  private void nicBlindness(ClientboundUpdateMobEffectPacket packet,CallbackInfo ci){
   if(packet.getEffect().equals(MobEffects.BLINDNESS))KuudraHud.blind(packet.getEntityId());

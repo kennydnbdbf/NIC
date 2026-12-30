@@ -343,12 +343,12 @@ public final class Layout extends Screen {
             selected=hit;
             var panel=panels()[hit];
             var before=panel.preview(width,height);
-            panel.percent=Math.clamp(panel.percent+(int)Math.signum(dy)*5,50,200);
+            panel.percent=Math.clamp(panel.percent+(int)Math.signum(dy)*5,50,400);
             panel.move(width,height,before.x(),before.y(),panel.preview(width,height));
             return true;
         }
         if(page!=ROSTER)return false;
-        Roster.cfg.scale=Math.clamp(Roster.cfg.scale+.05f*(float)Math.signum(dy),.25f,3f);
+        Roster.cfg.scale=Math.clamp(Roster.cfg.scale+.05f*(float)Math.signum(dy),.25f,4f);
         Roster.dirty=true;return true;
     }
     @Override public void removed() {Roster.save();Prefs.save();super.removed();}

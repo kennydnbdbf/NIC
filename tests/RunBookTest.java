@@ -40,17 +40,14 @@ public class RunBookTest {
   b.advance(7,7800);b.message("KUUDRA DOWN!","Me",9000);b.message("KUUDRA DOWN!","Me",9001);
   check(b.runs.size()==1&&Arrays.equals(b.best[5],new long[]{1000,3000,500,700,800,800,1200,8000}));
   b.message(start,"Me",10000);b.message(start,"Me",16000);b.message("DEFEAT","Me",20000);
-  b.claim(new RunBook.Claim(1,true,Map.of("Shard",2),Map.of("Shard",210L),20,10,true));
   b=new RunBook(dir);
   check(b.runs.size()==3&&b.best[5][7]==8000&&b.runs.get(0).deaths().get("Me")==1);
-  check(b.runs.get(0).supplies().get("Alex")==1&&b.claims.getFirst().net()==390&&!b.error);
+  check(b.runs.get(0).supplies().get("Alex")==1&&!b.error);
   b.message("A entered Kuudra's Hollow, Infernal Tier!","Me",21000);
   b.message("KUUDRA DOWN!","Me",23000);
   b.message("KUUDRA DOWN!","Me",23001);
   check(b.runs.size()==4&&b.runs.getLast().total()==0&&b.best[5][7]==8000);
-  check(!new RunBook.Claim(2,false,Map.of(),Map.of(),0,0,true).complete());
-  check(!new RunBook.Claim(3,false,Map.of("Unknown",1),Map.of(),0,0,true).complete());
-  System.out.println("Splits, deaths, supply, restart, defeat, claims and reload PASS");
+  System.out.println("Splits, deaths, supply, restart, defeat and reload PASS");
   if(args.length>0){
    b=new RunBook(null);long n=0;
    var in=new BufferedReader(new InputStreamReader(System.in,java.nio.charset.StandardCharsets.UTF_8));

@@ -21,13 +21,7 @@ final class RunBook {
   }
   boolean won(){return outcome.equals("Won");}
  }
- record Claim(long date,boolean paid,Map<String,Integer> items,Map<String,Long> prices,long cost,long tax,boolean costKnown){
-  long gross(){long sum=0;for(var e:items.entrySet())sum+=prices.getOrDefault(e.getKey(),0L)*e.getValue();return sum;}
-  long net(){return gross()-cost-tax;}
-  boolean complete(){return !items.isEmpty()&&costKnown&&prices.keySet().containsAll(items.keySet());}
- }
  final List<Run> runs=new ArrayList<>();
- final List<Claim> claims=new ArrayList<>();
  final Map<String,Integer> deaths=new TreeMap<>(),supplies=new TreeMap<>();
  final Set<String> team=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
  final long[] splits=new long[7];
@@ -42,17 +36,16 @@ final class RunBook {
   for(var row:best)Arrays.fill(row,0,7,-1);
   folder=path;
   if(path==null)return;
-  read("runs",Run.class,runs);read("claims",Claim.class,claims);
+  readRuns();
   for(var r:runs)index(r);
  }
- <T> void read(String name,Class<T> type,List<T> list){
-  Path p=folder.resolve(name+".jsonl");
+ void readRuns(){
+  Path p=folder.resolve("runs.jsonl");
   if(!Files.exists(p))return;
   try(var stream=Files.lines(p)){
    stream.forEach(s->{try{
-    T t=gson.fromJson(s,type);
-    if(t instanceof Run r&&r.tier>=0&&r.tier<6&&r.splits.length==7&&r.team!=null&&r.deaths!=null&&r.supplies!=null&&r.outcome!=null||
-       t instanceof Claim c&&c.items!=null&&c.prices!=null)list.add(t);
+    Run r=gson.fromJson(s,Run.class);
+    if(r!=null&&r.tier>=0&&r.tier<6&&r.splits.length==7&&r.team!=null&&r.deaths!=null&&r.supplies!=null&&r.outcome!=null)runs.add(r);
     else error=true;
    }catch(RuntimeException e){error=true;}});
   }catch(Exception e){error=true;}
@@ -62,7 +55,6 @@ final class RunBook {
   try{Files.createDirectories(folder);Files.writeString(folder.resolve(name+".jsonl"),gson.toJson(row)+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);}
   catch(Exception e){error=true;System.err.println("NIC statistics: "+e);}
  }
- void claim(Claim c){claims.add(c);append("claims",c);}
  boolean index(Run r){
   if(!r.won()||r.total<=0)return false;
   long[] record=best[r.tier];

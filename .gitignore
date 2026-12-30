@@ -25,3 +25,11 @@
 !/ci/
 __pycache__/
 *.pyc
+!/tests/
+/tests/*
+!/tests/RunBookTest.java
+!/tests/RendReplay.java
+!/tests/RendTrackerTest.java
+!/tests/rend_events.py
+
+!/tests/RendChatTest.java

@@ -26,7 +26,11 @@ public final class Client implements ClientModInitializer {
   net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Alerts::tick);
   for(String alias:new String[]{"nic","snow"}) ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->dispatcher.register(
    ClientCommands.literal(alias).executes(ctx->{request=true;editor=false;return 1;})
+   .then(ClientCommands.literal("resetchests").executes(c->ChestCounter.reset()))
    .then(ClientCommands.literal("hud").executes(ctx->{request=true;editor=true;return 1;}))));
+  HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR,Identifier.fromNamespaceAndPath("snowrainplus","pearl_routes"),(g,t)->{
+   if(dev.targethealth.client.Extras.graphics)KuudraHud.drawPearls(Minecraft.getInstance(),g);
+  });
   HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,Identifier.fromNamespaceAndPath("snowrainplus","stats"),(g,t)->{
    Minecraft m=Minecraft.getInstance();
    updateNotice.draw(m,g);

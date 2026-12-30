@@ -16,20 +16,28 @@ import net.minecraft.world.phys.*;
 import nic.kuudra.Waypoints;
 
 public final class KuudraHud {
- private static final net.minecraft.resources.Identifier LOGO=net.minecraft.resources.Identifier.fromNamespaceAndPath("snowrainplus","icon.png");
+ static final net.minecraft.resources.Identifier LOGO=net.minecraft.resources.Identifier.fromNamespaceAndPath("snowrainplus","icon.png");
  private enum Option {
-  BUILD, EATEN, TICKS, STUN, RATS, EXPAND, BONE, JOY, REND;
+  BUILD, EATEN, TICKS, STUN, RATS, EXPAND, BONE, JOY, REND, FRESH, CRATE, HEALTH, CANCEL;
   boolean active;
-  void row(Menu m,String name,String hint){m.add(this==BUILD?Menu.P2:Menu.P3,name,hint,active,()->active=!active);}
+  void row(Menu m,String name,String hint){m.add(switch(this){case BUILD,FRESH->Menu.P2;case CRATE->Menu.P1;case CANCEL->Menu.GENERAL;case JOY->Menu.P4;default->Menu.P3;},name,hint,active,()->active=!active);}
   void group(Menu m,String name,String hint,Runnable children){
    m.group(switch(this){case BUILD->Menu.P2;case RATS->Menu.P1;case BONE,REND->Menu.P4;default->Menu.P3;},name,name,hint,active,()->active=!active,children);
   }
  }
  static boolean buildBar;
- private static int window=300,expansion=5,style=2;
+ private static boolean showSwings=true;
+ private static final RendSwings swings=new RendSwings();
+ static int window=300;
+ private static int expansion=5,style=2;
  private static final String[] styles={"Filled","Outline","Both"};
  static void settings(Menu m){
-  PearlRoutes.settings(m);
+  ChestCounter.settings(m);PearlRoutes.settings(m);
+  Option.CANCEL.row(m,"Cancel Interact","Use Ender or Rancher items through blocks in Kuudra. Fences, gates, cobblestone walls and hoppers keep normal use.");
+  m.add(Menu.P1,"Possible Double Pearl","While grabbing supplies, warn on carrier overlap. Red and a sound mean your eyes are inside.",DoublePearl.enabled,()->{DoublePearl.enabled=!DoublePearl.enabled;DoublePearl.reset();});
+  Option.CRATE.row(m,"Crate message","Show each recovered supply, elapsed time and count in local chat.");
+  Option.FRESH.row(m,"Fresh message","Show FRESH!, play a splash and send your build percentage to party chat.");
+  Option.HEALTH.row(m,"Kuudra health","Show boss HP and phase percentage. Move or resize with /nic hud.");
   Option.RATS.group(m,"Rat hitboxes","Highlight the small zombies in Kuudra.",()->{
    m.add(26,"Rat box style","Choose the fill and outline.",styles[style],()->style=(style+1)%3);
    Option.EXPAND.row(m,"Expand rat hitboxes","Increase the client-side hitbox by the amount below.");
@@ -45,8 +53,11 @@ public final class KuudraHud {
   });
   Option.BONE.group(m,"Backbone timer","Track Bonemerang timing and cue the Rend window.",()->
    Option.JOY.row(m,"Joy mode","Wait 24 server ticks instead of 22."));
-  Option.REND.group(m,"Rend pull tracker","Estimate who pulled from recent swings and the boss health drop.",()->
-   m.add(26,"Rend swing window","How long a swing can count toward a pull.",window+" ms",()->window=window==2000?100:window+100));
+  Option.REND.group(m,"Rend pull tracker","Estimate who pulled from recent swings and the boss health drop.",()->{
+   m.add(26,"Rend swing window","Type 100-1000 ms. Enter saves, Esc cancels.",window+" ms",()->m.edit(Menu.SWING));
+   m.add(Menu.P4,"Swing messages","Show each player's first Bonemerang or Terminator swing and helmet in local chat.",showSwings,()->showSwings=!showSwings);
+  });
+  m.add(Menu.P4,"Rend diagnostic recorder","Save P4 packet timing and tracker decisions locally for replay.",RendRecorder.enabled,()->RendRecorder.enabled=!RendRecorder.enabled);
  }
  static void preview(Hd h,Hot hot,int page){
   var theme=Styles.current();
@@ -91,17 +102,23 @@ public final class KuudraHud {
  static void load(Properties p){
   buildBar=Boolean.parseBoolean(p.getProperty("kuudra.hud.buildBar","false"));
   pod=Alerts.number(p,"kuudra.hud.pod",0,0,2);
+  DoublePearl.enabled=Boolean.parseBoolean(p.getProperty("kuudra.doublePearl","true"));
   PearlRoutes.load(p);KuudraStats.load(p);
   for(var o:Option.values())o.active=Boolean.parseBoolean(p.getProperty("kuudra.hud."+o.name()));
-  window=Alerts.number(p,"kuudra.hud.swing",300,100,2000)/100*100;
+  showSwings=Boolean.parseBoolean(p.getProperty("kuudra.hud.showSwings","true"));
+  RendRecorder.enabled=Boolean.parseBoolean(p.getProperty("kuudra.hud.rendRecorder","true"));
+  window=Alerts.number(p,"kuudra.hud.swing",300,100,1000);
   expansion=Alerts.number(p,"kuudra.hud.expansion",5,0,20);
   style=Alerts.number(p,"kuudra.hud.ratStyle",2,0,2);
  }
  static void save(Properties p){
   p.setProperty("kuudra.hud.buildBar",""+buildBar);
   p.setProperty("kuudra.hud.pod",""+pod);
+  p.setProperty("kuudra.doublePearl",""+DoublePearl.enabled);
   PearlRoutes.save(p);KuudraStats.save(p);
   for(var o:Option.values())p.setProperty("kuudra.hud."+o.name(),""+o.active);
+  p.setProperty("kuudra.hud.showSwings",""+showSwings);
+  p.setProperty("kuudra.hud.rendRecorder",""+RendRecorder.enabled);
   p.setProperty("kuudra.hud.swing",""+window);
   p.setProperty("kuudra.hud.expansion",""+expansion);
   p.setProperty("kuudra.hud.ratStyle",""+style);
@@ -125,23 +142,49 @@ public final class KuudraHud {
   return new AABB(v.x-.5,v.y,v.z-.5,v.x+.5,v.y+1,v.z+.5);
  }
  private static long now(){return System.nanoTime()/1000000;}
+ public static boolean cancelInteract(){return Option.CANCEL.active&&hollow;}
+ public static void pearlProgress(Component text){
+  if(DoublePearl.enabled&&phase()==1)DoublePearl.progress(KuudraTiming.clean(text.getString()),now());
+ }
  public static int phase(){return hollow?t.phase:0;}
  public static boolean inBelly(){return hollow&&belly;}
  public static MagmaCube boss(){return hollow&&boss!=null&&!boss.isRemoved()?boss:null;}
  public static void register(){
+  net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((m,s,w,h)->{
+   if(s instanceof Layout)return;
+   net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(s).register((screen,g,x,y,dt)->{
+    if(m.gui.screen()==screen&&hollow&&m.level!=null&&world==m.level&&m.player!=null&&dev.targethealth.client.Extras.graphics)
+     drawBuild(m,g,Styles.current().accent());
+   });
+  });
+  RendRecorder.register();
   ClientTickEvents.START_CLIENT_TICK.register(KuudraHud::tick);
   ClientReceiveMessageEvents.GAME.register(KuudraHud::message);
   ClientReceiveMessageEvents.GAME_CANCELED.register(KuudraHud::message);
  }
  private static void reset(Object level){
   boneChannel=null;
-  PearlRoutes.reset();
+  swings.reset();
+  RendSignals.reset();
+  PearlRoutes.reset();DoublePearl.reset();
   restore();rats.clear();world=level;boss=null;hollow=belly=cannon=podDone=false;missing=0;t=new KuudraTiming();
  }
  private static void message(Component msg,boolean overlay){
   if(overlay)return;
   KuudraStats.message(Minecraft.getInstance(),msg.getString());
   String line=KuudraTiming.clean(msg.getString());
+  if(phase()==1){PearlRoutes.message(line);DoublePearl.message(line,Minecraft.getInstance().getUser().getName());}
+  if(phase()==1&&Option.CRATE.active){
+   String supply=t.supply(line,now());
+   if(supply!=null)notice(Minecraft.getInstance(),supply);
+  }
+  if(phase()==2&&Option.FRESH.active&&t.fresh(line,now())){
+   var client=Minecraft.getInstance();
+   if(client.player!=null&&client.getConnection()!=null){
+    client.player.playSound(SoundEvents.PLAYER_SPLASH,2f,1f);
+    client.getConnection().sendCommand("pc FRESH! ("+t.build+"%)");
+   }
+  }
   if(!line.contains(" > ")){
    if(line.contains("You purchased Human Cannonball!")){cannon=true;podDone=false;}
    if(line.endsWith("destroyed one of Kuudra's pods!")){podDone=true;cannon=false;}
@@ -153,9 +196,13 @@ public final class KuudraHud {
   if(world!=m.level)reset(m.level);
   // A sidebar can be rebuilt in the same tick as a phase announcement.
   // Keep the new phase while visibility and interactions still require the location.
+  if(t.phase==4&&phase!=4)RendSignals.tick(m,false);
   if(phase<=1)reset(m.level);
   hollow=Waypoints.inHollow(m);
   if(phase!=3){belly=false;t.eaten=-1;}
+  if(phase==4&&t.phase!=4){swings.reset();t.landed=0;}
+  if(t.phase==1&&phase!=1){DoublePearl.reset();}
+  if(phase==1)t.supplyStart=now();
   t.phase=phase;
  }
  private static void restore(){
@@ -166,6 +213,8 @@ public final class KuudraHud {
  }
  private static void tick(Minecraft m){
   if(world!=m.level)reset(m.level);
+  if(t.phase!=4)RendSignals.tick(m,false);
+  RendRecorder.tick(m,t.phase==4,window);
   var p=m.player;
   if(m.level==null||p==null)return;
   if(p.tickCount%10==0){
@@ -177,19 +226,20 @@ public final class KuudraHud {
    }
    hollow=here;
   }
+  if(t.phase==4)RendSignals.tick(m,hollow&&tracking());
   if(!hollow)return;
-  if(t.phase==4&&Option.REND.active){
+  if(t.phase==1){PearlRoutes.tick(m,now()-t.supplyStart);DoublePearl.tick(m,now());}
+  if(t.phase==4&&tracking()){
    if(Math.round(p.getY())<10&&t.landed==0)t.landed=now();
-   for(var q:m.level.players())if(q.isSwinging())t.swings.put(q.getGameProfile().name(),now());
   }
   if(!Option.RATS.active||!Option.EXPAND.active||expansion==0)restore();
   else expanded.keySet().removeIf(Zombie::isRemoved);
   rats.clear();
-  boolean build=Option.BUILD.active&&t.phase==2;
+  boolean build=(Option.BUILD.active||Option.FRESH.active)&&t.phase==2;
   boolean findBoss=t.phase>0&&boss()==null;
   if(!findBoss&&!build&&!Option.RATS.active)return;
   for(var entity:m.level.entitiesForRendering()){
-   if(findBoss&&entity instanceof MagmaCube cube&&cube.getSize()==30&&cube.getAttributeBaseValue(Attributes.MAX_HEALTH)==100000)boss=cube;
+   if(findBoss&&entity instanceof MagmaCube cube&&cube.getSize()==30&&cube.getAttributeBaseValue(Attributes.MAX_HEALTH)==100000){boss=cube;RendSignals.reappeared();}
    if(build&&entity instanceof ArmorStand stand&&stand.getCustomName()!=null)
     t.pile(stand.getX(),stand.getZ(),stand.getCustomName().getString());
    if(Option.RATS.active&&entity instanceof Zombie rat&&Math.abs(rat.getBbHeight()-.975)<.01){
@@ -220,7 +270,7 @@ public final class KuudraHud {
    t.startBone(Option.JOY.active);
   }
  }
- private static void notice(Minecraft m,String text){
+ static void notice(Minecraft m,String text){
   m.gui.hud.getChat().addClientSystemMessage(Component.literal("NIC  ").withColor(Prefs.accent()&0xffffff).append(Component.literal(text).withColor(0xe5f5ff)));
  }
  public static void serverTick(){
@@ -241,18 +291,37 @@ public final class KuudraHud {
   var hand=p.getMainHandItem();var head=p.getItemBySlot(EquipmentSlot.HEAD);
   notice(m,"Backbone · "+(t.boneTotal/20d)+"s · "+(hand.isEmpty()?"Empty hand":hand.getHoverName().getString())+" / "+(head.isEmpty()?"No helmet":head.getHoverName().getString()));
  }
- public static void health(int id){
-  if(!Option.REND.active||boss()==null||id!=boss.getId())return;
+ private static boolean tracking(){return Option.REND.active||RendRecorder.enabled;}
+ public static void swing(net.minecraft.world.entity.player.Player player,String detail){
+  if(phase()==4&&RendRecorder.enabled)RendRecorder.swing(player,detail);
+ }
+ public static void health(net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket packet){
   var m=Minecraft.getInstance();
-  if(phase()!=4){t.health=boss.getHealth();return;}
-  if(m.player==null||m.player.getY()>30)return;
-  String result=t.pull(boss.getHealth(),now(),window);
-  if(result!=null)notice(m,result);
+  Float hp=phase()==4&&tracking()&&boss()!=null&&packet.id()==boss.getId()&&m.player!=null?RendSignals.health(packet):null;
+  if(hp==null){RendSignals.forget(packet);return;}
+  RendRecorder.health(hp,m.player.getY());
+  RendSignals.damage(packet,hp,window,m.player.getY()<=30);
+ }
+ static String helmet(net.minecraft.world.entity.player.Player p){
+  var helmet=p.getItemBySlot(EquipmentSlot.HEAD);
+  return helmet.isEmpty()?"no helmet":helmet.getHoverName().getString();
+ }
+ static void swung(net.minecraft.world.entity.player.Player p,String weapon,double at,String originalHelmet){
+  if(!Option.REND.active||!showSwings||phase()!=4||!swings.first(p.getUUID(),weapon,at,t.landed))return;
+  RendSignals.chat.add(at,false,RendSwings.message(p.getGameProfile().name(),at-t.landed,originalHelmet==null?helmet(p):originalHelmet));
+ }
+ static void report(RendTracker.Pull pull){
+  double elapsed=t.landed==0||pull.at()<t.landed?-1:(pull.at()-t.landed)/1000d;
+  String message=pull.message(elapsed);
+  RendRecorder.verdict(message+" ["+pull.confidence()+"] "+pull.reason());
+  if(Option.REND.active&&pull.drop()>1666)RendSignals.chat.add(pull.at(),true,message);
  }
  static void sample(GuiGraphicsExtractor g,RavenWidget panel){
   var m=Minecraft.getInstance();
   switch(panel){
    case SPLITS,SUPPLIES->KuudraStats.panel(g,panel,true);
+   case CHESTS->ChestCounter.draw(m,g,true);
+   case KUUDRA_HP->health(m,g,18000,4);
    case BUILD->bar(m,g,panel,"Build progress","72%",.72f,Styles.current().accent());
    case EATEN->bar(m,g,panel,"Eaten in",Option.TICKS.active?"8 ticks":"0.40 s",8/27f,Prefs.accent());
    case BACKBONE->backbone(m,g,10,false);
@@ -266,11 +335,11 @@ public final class KuudraHud {
    pose.translate((float)b.x(),(float)b.y());pose.scale(b.scale(),b.scale());
    var theme=Styles.current();
    if(rend){
-    pose.scale(2f,2f);
-    g.text(m.font,"§lREND!",0,0,theme.accent());
+    String text="§a§lREND NOW!";
+    g.text(m.font,text,(90-m.font.width(text))/2,6,0xffffffff);
     return;
    }
-   double progress=Math.clamp((22-remaining)/22d,0d,1d);
+   double progress=Math.clamp(1-remaining/(double)t.boneTotal,0d,1d);
    int filled=(int)Math.round(progress*20),x=0;
    for(int i=-1;i<=20;i++){
     String mark=i<0?"§l[":i==20?"§l]":"§l|";
@@ -299,11 +368,45 @@ public final class KuudraHud {
    g.text(m.font,value,x+offset,eaten||!buildBar?7:4,color,true);
   }finally{pose.popMatrix();}
  }
+ private static void health(Minecraft m,GuiGraphicsExtractor g,float hp,int phase){
+  if(!Float.isFinite(hp)||hp<=0||hp==1024)return;
+  var b=RavenWidget.KUUDRA_HP.preview(g.guiWidth(),g.guiHeight());
+  double pct=KuudraTiming.healthPercent(hp,phase);
+  String color=pct>=75?"§a":pct>=50?"§e":pct>=25?"§6":"§c";
+  String title="§4§lKuudra Health";
+  String value=String.format(Locale.US,phase==4?"%.1fM":"%,.0f",phase==4?hp/100f:hp);
+  String label=String.format(Locale.US,"§c❤ %s §8(%s%.1f%%§8)",value,color,pct);
+  var pose=g.pose();pose.pushMatrix();
+  try{
+   pose.translate((float)b.x(),(float)b.y());pose.scale(b.scale(),b.scale());
+   g.text(m.font,title,(128-m.font.width(title))/2,1,-1,true);
+   g.text(m.font,label,(128-m.font.width(label))/2,13,-1,true);
+   g.fill(4,24,124,26,0x99000000);
+   g.fill(4,24,4+(int)Math.round(1.2*pct),26,0xffef4545);
+  }finally{pose.popMatrix();}
+ }
+ private static void drawBuild(Minecraft m,GuiGraphicsExtractor g,int accent){
+  if(Option.BUILD.active&&t.phase==2)bar(m,g,RavenWidget.BUILD,"Build progress",t.build+"%",t.build/100f,accent);
+ }
+ static void drawPearls(Minecraft m,GuiGraphicsExtractor g){
+  if(t.phase==1&&hollow&&m.level!=null&&world==m.level&&m.player!=null&&m.gui.screen()==null)
+   PearlRoutes.draw(m,g);
+ }
  public static void draw(Minecraft m,GuiGraphicsExtractor g,net.minecraft.client.DeltaTracker delta){
   if(!hollow||m.level==null||world!=m.level||m.player==null||m.gui.screen()!=null)return;
   int accent=Styles.current().accent();
-  if(t.phase==1)PearlRoutes.draw(m,g);
-  if(Option.BUILD.active&&t.phase==2)bar(m,g,RavenWidget.BUILD,"Build progress",t.build+"%",t.build/100f,accent);
+  if(Option.HEALTH.active&&t.phase>0&&boss()!=null)health(m,g,boss.getHealth(),t.phase);
+  long age=now()-t.lastFresh;
+  if(Option.FRESH.active&&age>=0&&age<1250){
+   var pose=g.pose();pose.pushMatrix();
+   try{
+    pose.translate(g.guiWidth()/2f,g.guiHeight()/2f);pose.scale(4f,4f);
+    int alpha=(int)Math.min(255,(1250-age)*255/250);
+    g.text(m.font,"§lFRESH!",-m.font.width("§lFRESH!")/2,-5,(alpha<<24)|0x55ff55,true);
+   }finally{pose.popMatrix();}
+  }
+  if(t.phase==1){DoublePearl.draw(m,g,now());}
+  drawBuild(m,g,accent);
   if(Option.EATEN.active&&t.eaten>=0&&t.phase==3){
    String value=Option.TICKS.active?t.eaten+" ticks":String.format(Locale.ROOT,"%.2f s",t.eaten*.05);
    bar(m,g,RavenWidget.EATEN,"Eaten in",value,t.eaten/(float)t.eatenTotal,accent);

@@ -19,9 +19,25 @@ final class KuudraTiming {
  int phase,eaten=-1,eatenTotal=27;
  volatile int bone,rend;
  int boneTotal=22,cooldown;
- long landed;
- float health=24999;
- final Map<String,Long> swings=new TreeMap<>();
+ long landed,supplyStart,lastFresh=-10000;
+ int recovered;
+ String supply(String line,long time){
+  var hit=RunBook.DELIVERY.matcher(line);
+  if(!hit.matches()||supplyStart==0)return null;
+  int count=Integer.parseInt(hit.group(2));
+  if(count<=recovered)return null;
+  recovered=count;
+  long ms=time-supplyStart;
+  String color=ms<19000?"f":ms<20000?"5":ms<22600?"9":ms<25000?"a":ms<28000?"2":ms<32000?"e":"c";
+  return String.format(Locale.ROOT,"%s §arecovered a supply in §%s§l%.2fs §r§8(%d/6)",hit.group(1),color,ms/1000d,count);
+ }
+ static double healthPercent(float hp,int phase){
+  return Math.clamp(phase==4?hp/240d:phase==3?(hp-25000)/750d:hp/1000d,0d,100d);
+ }
+ boolean fresh(String line,long time){
+  if(time-lastFresh<1000||!line.equals("Your Fresh Tools Perk bonus doubles your building speed for the next 10 seconds!"))return false;
+  lastFresh=time;return true;
+ }
  private final Map<Long,Integer> piles=new HashMap<>();
  int build;
  void pile(double x,double z,String label){
@@ -49,16 +65,5 @@ final class KuudraTiming {
   if(rend>0)rend--;
   if(bone==0||--bone!=0)return false;
   rend=20;return true;
- }
- String pull(float hp,long now,int window){
-  if(hp>25000||hp<0)return null;
-  float drop=health-hp;health=hp;
-  if(drop<=1666)return null;
-  var names=new StringJoiner(" and ").setEmptyValue("Someone");
-  swings.forEach((name,when)->{if(now-when<=window)names.add(name);});
-  swings.clear();
-  String time=landed==0?"?":String.format(Locale.ROOT,"%.2fs",(now-landed)/1000d);
-  String color=drop<=4166?"§c":drop<=7291?"§e":"§a";
-  return String.format(Locale.ROOT,"Rend · %s  %s%.2fM§r  %s",names,color,drop*.0096,time);
  }
 }
