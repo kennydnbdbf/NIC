@@ -4,6 +4,12 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish release from main
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -38,7 +44,7 @@ jobs:
           compression-level: 0
 
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -49,7 +55,7 @@ jobs:
         with:
           name: NIC-${{ needs.build.outputs.version }}-${{ github.run_number }}
           path: dist
-      - name: Publish an installable JAR for this build
+      - name: Publish versioned NIC release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -59,11 +65,11 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
           jar="NECRONISCOOL-$VERSION.jar"
           unzip -tq "dist/$jar"
-          tag="v$VERSION-build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          latest=false
-          if [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]; then
-            latest=true
+          tag="v$VERSION"
+          if [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "main has changed. Run the release again on the latest commit." >&2
+            exit 1
           fi
-          gh release create "$tag" "dist/$jar" --target "$GITHUB_SHA" --latest="$latest" \
-            --title "NIC $VERSION for Minecraft 26.3 · Build $GITHUB_RUN_NUMBER" \
+          gh release create "$tag" "dist/$jar" --target "$GITHUB_SHA" --latest \
+            --title "NIC $VERSION for Minecraft 26.3 Â· Build $GITHUB_RUN_NUMBER" \
             --notes "Download $jar and replace your old NIC JAR. Requires Java 25+, Fabric Loader 0.20.1+ and Fabric API for Minecraft 26.3."
