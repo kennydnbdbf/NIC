@@ -136,10 +136,7 @@ public final class WarpArt {
 
  private static NativeImage decode(int index){
   try(var stream=WarpArt.class.getResourceAsStream("/assets/snowrainplus/loading/"+index+".png")){
-   if(stream==null)return null;
-   // ImageIO closes the image input stream after a successful read.
-   var image=javax.imageio.ImageIO.read(new javax.imageio.stream.MemoryCacheImageInputStream(stream));
-   return image==null?null:pixels(image);
+   return stream==null?null:NativeImage.read(stream);
   }catch(Exception e){return null;}
  }
 
