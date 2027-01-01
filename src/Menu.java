@@ -22,6 +22,7 @@ public final class Menu extends Screen {
  }
  record Spot(String title,double x,double y,double w,double h){}
  static final int FINDER=22,SIDE=216,PIC=480,TOP=76;
+
  static final int[] order={0,6,21,2,20,3,7,1,8,5,4};
  static final int GENERAL=6,P1=24,P2=25,P3=26,P4=27,STATS=28;
  static final int[] raven={0,9,10,11,15,16,17,18,19,FINDER,23},kuudraTabs={GENERAL,P1,P2,P3,P4,STATS};
@@ -173,6 +174,7 @@ public final class Menu extends Screen {
   }
   scroll=0;dirty=true;
  }
+ static final int COMMAND_BASE=200; // NicExtras owns key IDs 101 through 103.
  int listening,editing=-1;
  boolean dirty=true;
  static final String[] themes=Styles.names;
@@ -195,15 +197,51 @@ public final class Menu extends Screen {
    if(!hay.contains(word))return false;
   return true;
  }
- static final int SWING=5;
+ static final int SWING=5,RAT_SIZE=6;
+ private int ratTenths(){
+  String value=editor.getValue().strip().replace(',', '.');
+  if(!value.matches("(?:[01](?:[.][0-9])?|[.][0-9]|2(?:[.]0)?)"))return -1;
+  return new java.math.BigDecimal(value).movePointRight(1).intValueExact();
+ }
  private boolean validWindow(){
   String value=editor.getValue();
   return value.matches("[0-9]{3,4}")&&Integer.parseInt(value)>=100&&Integer.parseInt(value)<=1000;
  }
+ static final int NUMBER=7;
+ String numeric="";
+ int units(String name){
+  return switch(name){
+   case "Left CPS","Right CPS","Terminator CPS"->2;case "Crate reach","ARR","DAS","DCD"->10;
+   case "Horizontal speed"->20;
+   case "Vertical speed"->40;
+   case "Aspect slider"->100;
+   default->1;
+  };
+ }
+ String displayNumber(String name,int raw){
+  return java.math.BigDecimal.valueOf(raw).divide(java.math.BigDecimal.valueOf(units(name))).stripTrailingZeros().toPlainString();
+ }
+ void number(String name){
+  numeric=name;
+  edit(NUMBER);
+ }
+ int parsedNumber(){
+  String v=editor.getValue().strip().replace(',','.');
+  if(!v.matches("-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)"))return Integer.MIN_VALUE;
+  try{
+   int n=new java.math.BigDecimal(v).multiply(java.math.BigDecimal.valueOf(units(numeric))).intValueExact();
+   if(n>=min(numeric)&&n<=max(numeric))return n;
+  }catch(ArithmeticException ignored){}
+  return Integer.MIN_VALUE;
+ }
+ String numberHelp(){
+  if(parsedNumber()!=Integer.MIN_VALUE)return "Enter saves";
+  return displayNumber(numeric,min(numeric))+"-"+displayNumber(numeric,max(numeric));
+ }
  void edit(int id){
   editing=id;searching=false;listening=0;
-  editor.setMaxLength(id==SWING?32:id==4?32:id==3?64:256);
-  editor.setValue(id==SWING?Integer.toString(KuudraHud.window):id==4?Pickup.title:id==3?Alerts.title:ChatKeys.messages[id]);
+  editor.setMaxLength(id==SWING||id==RAT_SIZE?32:id==4?32:id==3?64:256);
+  editor.setValue(id==NUMBER?displayNumber(numeric,current(numeric)):id==RAT_SIZE?String.valueOf(KuudraHud.expansion/10d):id==SWING?Integer.toString(KuudraHud.window):id==4?Pickup.title:id==3?Alerts.title:ChatKeys.messages[id-COMMAND_BASE]);
   setFocused(editor);editor.setFocused(true);
   editor.moveCursorToEnd(false);editor.setHighlightPos(0);
  }
@@ -213,25 +251,32 @@ public final class Menu extends Screen {
  }
  void commit(){
   String value=editor.getValue();
-  if(editing==SWING){if(!validWindow())return;KuudraHud.window=Integer.parseInt(value);}
+  if(editing==NUMBER){
+   int n=parsedNumber();if(n==Integer.MIN_VALUE)return;
+   updateSlider(numeric,n);
+   if(numeric.equals("Aspect slider"))KastSize.saveConfig();
+   if(Roster.dirty)Roster.save();
+  }
+  else if(editing==RAT_SIZE){int n=ratTenths();if(n<0)return;KuudraHud.expansion=n;}
+  else if(editing==SWING){if(!validWindow())return;KuudraHud.window=Integer.parseInt(value);}
   else if(editing==4)Pickup.title=value.isBlank()?Pickup.DEFAULT:value;
   else if(editing==3)Alerts.title=value.isBlank()?Alerts.DEFAULT:value.strip();
   else{
    if(!value.isBlank()&&!ChatKeys.validText(value))return;
-   ChatKeys.messages[editing]=value.strip();
-   if(value.isBlank())ChatKeys.keys[editing]=0;
+   ChatKeys.messages[editing-COMMAND_BASE]=value.strip();
+   if(value.isBlank())ChatKeys.keys[editing-COMMAND_BASE]=0;
   }
   cancelEdit();Prefs.save();
  }
  boolean editingRow(Row r){
   if(editing<0)return false;
-  return r.title.equals(editing==SWING?"Rend swing window":editing==4?"Pickup text":editing==3?"Alert title":"Message "+(editing+1));
+  return r.title.equals(editing==NUMBER?numeric:editing==RAT_SIZE?"Rat expansion":editing==SWING?"Rend swing window":editing==4?"Pickup text":editing==3?"Alert title":"Command or message "+(editing-COMMAND_BASE+1));
  }
- boolean duplicate(int k){if((listening!=10&&k==Scout.key)||(listening!=11&&k==HeldClicks.key(11))||(listening!=12&&k==HeldClicks.key(12)))return true;for(int i=0;i<3;i++)if(listening!=4+i&&ChatKeys.keys[i]==k)return true;return false;}
+ boolean duplicate(int k){if(listening>=COMMAND_BASE&&(k==Extras.killKey||k==Extras.clickerKey||k==Extras.mapKey))return true;if((listening!=10&&k==Scout.key)||(listening!=11&&k==HeldClicks.key(11))||(listening!=12&&k==HeldClicks.key(12)))return true;for(int i=0;i<ChatKeys.count;i++)if(listening!=COMMAND_BASE+i&&ChatKeys.keys[i]==k)return true;return false;}
  String notice="";
  void bind(int id,String name,String hint,int code){
   String key=id==3?KastSizeClient.menuKey().getTranslatedKeyMessage().getString():code==0?"Unbound":InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().getString();
-  add(id>=11?GENERAL:id==10?7:id>=8?15:id>=4&&id<=6?5:id==2?0:id==7?7:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":key,()->{listening=id;notice="";});
+  add(id>=COMMAND_BASE?5:id>=11?GENERAL:id==10?7:id>=8?15:id==2?0:id==7?7:4,name,listening==id?(notice.isEmpty()?"Esc cancels. Backspace clears.":notice):hint,listening==id?"Press a key":key,()->{listening=id;notice="";});
  }
  long confirmReset;
  int updates,blink;
@@ -242,6 +287,8 @@ public final class Menu extends Screen {
   if((tab==11||tab==6||tab==16||flat())&&++updates%10==0)dirty=true;
  }
  void kuudra(){
+  if(Cosmetics.hasAddon())add(GENERAL,"Kuudra jump scare","A 1% chance after defeating Kuudra.",kuudraScare,()->kuudraScare=!kuudraScare);
+  if(Cosmetics.hasAddon())add(GENERAL,"SkyBlock and Ravengard loading screens","Show artwork and random tips during warps and for one second after arrival.",warpArt,()->warpArt=!warpArt);
   group(GENERAL,"Death Tracker","Death Tracker","Session totals and party death counts",null,null,()->{
    add(6,"Runs","Kuudra runs started this session",Tracker.runs(),()->{});
    add(6,"Runs restarted","New attempt after an unfinished run",Tracker.restarts(),()->{});
@@ -280,12 +327,12 @@ public final class Menu extends Screen {
    default->false;
   };
  }
- int min(String name){if(KuudraActions.min(name)>=0)return KuudraActions.min(name);return switch(name){case "Terminator CPS","Left CPS","Right CPS"->6;case "Poison target","Refill delay","SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Refresh interval"->2;default->0;};}
- int max(String name){
+ int min(String name){if(name.equals("Aspect slider"))return 100;if(name.equals("Magnification"))return 2;if(KuudraActions.min(name)>=0)return KuudraActions.min(name);return switch(name){case "Terminator CPS","Left CPS","Right CPS"->6;case "Poison target","Refill delay","SDF"->1;case "Block duration"->50;case "Heal below","Health threshold"->1;case "Clicks per second"->1;case "First click delay"->0;case "Random delay"->0;case "Roster scale"->25;case "Panel opacity"->0;case "Row limit"->1;case "Refresh interval"->2;default->0;};}
+ int max(String name){if(name.equals("Aspect slider"))return 300;if(name.equals("Magnification"))return 16;
   if(KuudraActions.min(name)>=0)return KuudraActions.max(name);
-  return switch(name){case "Horizontal speed","Vertical speed"->20;case "Terminator CPS"->50;case "Left CPS","Right CPS"->44;case "Poison target"->64;case "Pearl threshold"->15;case "Refill delay"->60;case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->300;case "Panel opacity"->100;case "Row limit"->21;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Snowtris volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
+  return switch(name){case "Horizontal speed","Vertical speed"->20;case "Terminator CPS"->50;case "Left CPS","Right CPS"->44;case "Poison target"->64;case "Pearl threshold"->15;case "Refill delay"->60;case "ARR"->50;case "DAS"->300;case "DCD"->200;case "SDF"->41;case "Block duration"->2000;case "Heal below"->100;case "Clicks per second"->20;case "First click delay"->500;case "Random delay"->500;case "Roster scale"->400;case "Panel opacity"->100;case "Row limit"->21;case "Refresh interval"->20;case "Minimum crowns","Pickup volume","Snowtris volume"->100;case "Health threshold"->Alerts.maximum();default->128;};
  }
- int current(String name){
+ int current(String name){if(name.equals("Aspect slider"))return Math.round(KastSize.getConfig().customAspect*100);if(name.equals("Magnification"))return Zoom.base;
   if(KuudraActions.min(name)>=0)return KuudraActions.current(name);
   return switch(name){
    case "Horizontal speed"->Scout.horizontal;
@@ -319,6 +366,8 @@ public final class Menu extends Screen {
   if(Set.of("Roster scale","Panel opacity","Row limit","Refresh interval").contains(name))Roster.dirty=true;
   int n=Math.clamp(value,min(name),max(name));
   switch(name){
+   case "Aspect slider"->{var k=KastSize.getConfig();k.useCustomAspect=true;k.customAspect=n/100f;}
+   case "Magnification"->Zoom.base=n;
    case "Horizontal speed"->Scout.horizontal=n;
    case "Vertical speed"->Scout.vertical=n;
    case "Terminator CPS"->HeldClicks.termRate=n;
@@ -451,7 +500,7 @@ public final class Menu extends Screen {
    add(11,"Pickup rarity","Notify at this tier and above",Pickup.threshold.label,()->Pickup.threshold=Pickup.threshold.next());
    add(11,"Pickup sound","Play a sound when loot arrives",Pickup.sound,()->Pickup.sound=!Pickup.sound);
    add(11,"Pickup tone","Cycle vanilla pickup sounds",Alerts.tones[Pickup.tone],()->Pickup.tone=(Pickup.tone+1)%Alerts.tones.length);
-   add(11,"Pickup volume","Drag or scroll to adjust",Pickup.volume+"%",()->{});
+   add(11,"Pickup volume","Click the number to type or drag the bar",Pickup.volume+"%",()->{});
    add(11,"Pickup title","Show a large title when loot arrives",Pickup.show,()->Pickup.show=!Pickup.show);
    add(11,"Pickup text",Pickup.title,"Edit",()->edit(4));
    color(11,Palette.PICKUP);
@@ -474,7 +523,7 @@ public final class Menu extends Screen {
   add(18,"Last hit damage","Estimated HP lost below the target bar",LastHit.enabled,()->LastHit.enabled=!LastHit.enabled);
   add(18,"Align hotbar and bars","Align health, stamina and item slots",align,()->align=!align);
   group(11,"Health warning","Health alert","Warn once when HP falls below the limit",Alerts.enabled,()->Alerts.enabled=!Alerts.enabled,()->{
-   add(11,"Health threshold","Drag or scroll to adjust",Math.min(Alerts.hp,Alerts.maximum())+" HP",()->{});
+   add(11,"Health threshold","Click the number to type or drag the bar",Math.min(Alerts.hp,Alerts.maximum())+" HP",()->{});
    add(11,"Alert title",Alerts.title,"Edit",()->edit(3));
    color(11,Palette.ALERT);
    add(11,"Alert sound","Play a sound with the title",Alerts.sound,()->Alerts.sound=!Alerts.sound);
@@ -491,7 +540,7 @@ public final class Menu extends Screen {
   add(1,"Aspect preset","Click to cycle standard ratios",k.useCustomAspect?"Custom":k.getPresetEnum().getDisplayName(),()->{
    var a=AspectPreset.values();k.setPreset(a[(k.getPresetEnum().ordinal()+1)%a.length]);k.useCustomAspect=false;});
   add(1,"Custom ratio","Use the aspect slider",k.useCustomAspect,()->k.useCustomAspect=!k.useCustomAspect);
-  add(1,"Aspect slider","Drag to set 1.00 to 3.00",String.format(Locale.ROOT,"%.2f",k.customAspect),()->{});
+  add(1,"Aspect slider","Type or drag to set 1.00 to 3.00",String.format(Locale.ROOT,"%.2f",k.customAspect),()->{});
   add(1,"Disable camera shake","Steadier view during damage",k.disableCameraShake,()->k.disableCameraShake=!k.disableCameraShake);
   add(1,"Chat feedback","KastSize messages",k.showChatMessages,()->k.showChatMessages=!k.showChatMessages);
   add(21,"Snowtris","Falling blocks  /  40-line sprint","Play",()->minecraft.gui.setScreen(new Flux(this)));
@@ -502,24 +551,34 @@ public final class Menu extends Screen {
   add(2,"Coordinates","Show your block position",coords,()->coords=!coords);
   add(2,"Session timer","Minutes since connecting",timer,()->timer=!timer);
   add(2,"Edit layout","Drag widgets and toggle grid snapping","/nic hud",()->minecraft.gui.setScreen(new Layout(this)));
-  add(2,"Ping","Server-reported latency in ms",ping,()->ping=!ping);
   add(2,"Server TPS","Estimated from world time updates",tps,()->tps=!tps);
   add(2,"Restart timer","Start a new split","Reset",()->Client.start=System.nanoTime());
+  if(flat())add(3,"Cosmetics","Daily shop, wardrobe and N-Bucks  /nic shop","Open",()->Cosmetics.shop.accept(this));
   Styles.rows(this);
   add(8,"Right-click to copy","Copy a whole message from open chat",copyChat,()->copyChat=!copyChat);
   add(8,"Copy confirmation","Show a brief message after copying",copyFeedback,()->copyFeedback=!copyFeedback);
   bind(1,"Open NIC","Always available with /nic",menuKey);
   bind(3,"KastSize menu","Standalone aspect controls",0);
-  for(int i=0;i<3;i++){
+  for(int i=0;i<ChatKeys.count;i++){
    final int n=i;
-   String value=ChatKeys.messages[i];
-   String show=value.isBlank()?"Click to enter a command or message":value;
-   add(5,"Message "+(i+1),show,"Edit",()->edit(n));
-   bind(4+i,"Shortcut "+(i+1),"Sends message "+(i+1)+" in game",ChatKeys.keys[i]);
+   String title="Command "+(n+1);
+   String value=ChatKeys.messages[n];
+   int code=ChatKeys.keys[n];
+   String key=code==0?"Unbound":InputConstants.Type.KEYBOARD.getOrCreate(code).getDisplayName().getString();
+   group(5,title,title,key+"   /   "+(value.isBlank()?"No command set":value),null,null,()->{
+    add(5,"Command or message "+(n+1),value.isBlank()?"Enter a slash command or chat message":value,"Edit",()->edit(COMMAND_BASE+n));
+    bind(COMMAND_BASE+n,"Keybind "+(n+1),"Press to send this command or message in game",code);
+   });
   }
+  if(ChatKeys.count<ChatKeys.MAX)add(5,"Add command",ChatKeys.count+" of "+ChatKeys.MAX+" slots","+ Add",()->{
+   if(ChatKeys.count>=ChatKeys.MAX)return;
+   if(flat())navigate(5);
+   expanded.add("Command "+(++ChatKeys.count));
+   dirty=true;collect();scroll=Math.max(0,total()-LISTH);
+  });
   Scout.settings(this);
   bind(7,"Hold to zoom","Press a key to assign it",Zoom.key);
-  add(7,"Magnification","Starting zoom on each press",Zoom.base+"x",()->Zoom.base=Zoom.base==16?2:Zoom.base*2);
+  add(7,"Magnification","Type a starting zoom from 2 to 16",Zoom.base+"x",()->number("Magnification"));
   add(7,"Scroll to adjust","Use the wheel while zoomed",Zoom.scroll,()->Zoom.scroll=!Zoom.scroll);
   add(7,"Smooth transition","Ease in and out of zoom",Zoom.smooth,()->Zoom.smooth=!Zoom.smooth);
   add(7,"Scale sensitivity","Reduce mouse movement as you zoom",Zoom.slow,()->Zoom.slow=!Zoom.slow);
@@ -535,6 +594,7 @@ public final class Menu extends Screen {
    rows.sort(Comparator.comparing(Row::title,String.CASE_INSENSITIVE_ORDER));
    return;
   }
+  if(tab==5)return; // Keep numbered commands in slot order and Add last.
   var features=new ArrayList<List<Row>>();
   for(Row row:rows){
    if(!row.child||features.isEmpty())features.add(new ArrayList<>());
@@ -583,7 +643,7 @@ public final class Menu extends Screen {
  }
  int under(){
   for(int i=0;i<order.length;i++)if(hit(10,sideY(i),SIDE-20,41))return 1+i;
-  if(my<TOP)return mx>=1137?50:mx>=760?51:mx>=635?52:0;
+  if(my<TOP)return mx>=1137?50:mx>=760?51:previewAllowed()&&mx>=635?52:hit(486,17,137,42)?54:0;
   int sub=subAt();if(sub>=0)return 60+sub;
   if(!wide()&&my>=LIST&&my<Hd.H-12){
    double y=LIST-scroll;
@@ -649,11 +709,14 @@ public final class Menu extends Screen {
   h.text("NECRONISCOOL",94,24,23,true,fg);
   double badge=108+Hd.width("NECRONISCOOL",23,true);
   h.round(badge,24,64,28,7,Styles.mix(t.bar(),a,.14));h.center(MOD_VERSION,badge+32,29,15,true,a);
-  if(theme==4)for(int i=0;i<6;i++){
+  if(theme==4&&!saveError)for(int i=0;i<3;i++){
    double x=420+27*i,y=22+(i*17)%23;
    h.rect(x,0,1.5,y,0x99ffce89);h.round(x-5,y,12,12,6,i%2==0?a:0xff9aefbd);
   }
-  if(saveError)h.right("Save failed",624,29,15,true,fg);
+  if(saveError)h.right("Save failed",475,29,15,true,fg);
+  h.round(486,17,137,42,9,Styles.mix(t.bar(),a,hovered==54?.33:.15));
+  h.stroke(Hd.path(false,502,31,506,36,511,28,516,36,520,31,518,43,504,43,502,31),2,a);
+  h.text("Cosmetics",530,28,16,true,a);
   if(previewAllowed()){
    h.round(635,17,113,42,9,Styles.mix(t.bar(),a,previewing()?.26:hovered==52?.18:.08));
    h.center(previewing()?"Hide preview":"Preview",691,28,16,true,a);
@@ -809,7 +872,7 @@ public final class Menu extends Screen {
   if(editingRow(r)){
    h.round(tx-6,y+33,end-tx-120,27,6,t.page());
    typed(h,editor,tx,y+36,end-tx-136,16,true,t);
-   h.right(editing==SWING&&!validWindow()?"100-1000 ms":"Enter saves",end,y+36,15,true,t.accent());return;
+   h.right(editing==NUMBER?numberHelp():editing==RAT_SIZE&&ratTenths()<0?"0-2, step 0.1":editing==SWING&&!validWindow()?"100-1000 ms":"Enter saves",end,y+36,15,true,t.accent());return;
   }
   if(compact){
    if(!swatch(r))h.text(Hd.fit(r.hint,hintWidth(r)-174,15,false),tx+174,mid-9,15,false,t.muted());
@@ -854,6 +917,7 @@ public final class Menu extends Screen {
   if(!leftButton)return false;
   if(my<TOP){
    if(hit(1137,17,44,42)){onClose();return true;}
+   if(hit(486,17,137,42)){Cosmetics.shop.accept(this);return true;}
    if(hit(635,17,113,42)&&previewAllowed()){previewOpen=!previewOpen;return true;}
    if(hit(760,16,365,44)){
     if(mx>=1084)search.setValue("");
@@ -872,6 +936,7 @@ public final class Menu extends Screen {
    for(int i=spots.size()-1;i>=0;i--){Spot s=spots.get(i);if(hit(s.x,s.y,s.w,s.h)){jump(s.title);return true;}}
    return true;
   }
+
 
   if(total()>LISTH&&mx>=Hd.W-12){
    scrollDragging=true;grab=my>=thumbTop()&&my<thumbTop()+thumbSize()?my-thumbTop():thumbSize()/2;
@@ -899,6 +964,7 @@ public final class Menu extends Screen {
   if(flat()&&my<y+34&&mx>tx+Hd.width(r.title,18,true)&&mx<end-controlWidth(r)-14){reveal(r);return;}
   if(materialLocked(r))return;
   sliderFrom=tx;sliderWidth=end-tx;
+  if((slider(r.title)||r.title.equals("Aspect slider"))&&my<y+50){number(r.title);return;}
   if(slider(r.title)){if(my>=y+50){sliding=r.title;slide();}return;}
   if(r.title.equals("Aspect slider")){if(my>=y+50){ratioDrag=true;ratio();}return;}
   if(r.run==null)return;
@@ -954,7 +1020,7 @@ public final class Menu extends Screen {
    if(k==InputConstants.KEY_ESCAPE){listening=0;return true;}
    if(k==InputConstants.KEY_BACKSPACE||k==InputConstants.KEY_DELETE)k=0;
    else if(!Prefs.valid(k)){notice="Reserved key. Choose another.";return true;}
-   if(k!=0&&listening>=4&&listening<=6&&ChatKeys.messages[listening-4].isBlank()){notice="Enter a message first.";return true;}
+   if(k!=0&&listening>=COMMAND_BASE&&ChatKeys.messages[listening-COMMAND_BASE].isBlank()){notice="Enter a command or message first.";return true;}
    if(k!=0&&((listening!=8&&k==rosterKey)||(listening!=9&&k==rosterMenu)||(listening!=7&&k==Zoom.key)||duplicate(k)||(listening!=1&&k==menuKey)||(listening!=2&&k==espKey)||(listening!=3&&KastSizeClient.menuKey().matches(e)))){
     notice="Already assigned. Choose another.";return true;
    }
@@ -965,7 +1031,7 @@ public final class Menu extends Screen {
    else if(listening==8)rosterKey=k;
    else if(listening==9)rosterMenu=k;
    else if(listening==7)Zoom.key=k;
-   else if(listening>=4)ChatKeys.keys[listening-4]=k;
+   else if(listening>=COMMAND_BASE)ChatKeys.keys[listening-COMMAND_BASE]=k;
    else KastSizeClient.bindMenu(k==0?InputConstants.UNKNOWN:InputConstants.getKey(e));
    listening=0;Prefs.save();return true;
   }

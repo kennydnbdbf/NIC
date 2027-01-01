@@ -39,6 +39,7 @@ public final class Roster {
    if(levelWorld!=m.level){levelWorld=m.level;tracker.levels.clear();}
    tracker.capture(m);
   }
+  MatchRewards.RAVEN.message(m.level,Loot.clean(msg.getString()),m.getUser().getName(),System.currentTimeMillis());
   signal(m.level,msg.getString(),m.getUser().getName(),System.nanoTime());
   if(active(m))tracker.onChat(msg);
  }

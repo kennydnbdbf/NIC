@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 final class RunHistory extends Screen {
  static void settings(Menu m){
   int i=Menu.STATS;
-  m.add(i,"History and parties","Browse results, teammates and best splits.","Open",()->Minecraft.getInstance().gui.setScreen(new RunHistory(m)));
+  m.add(i,"Kuudra Insights","Session report, party chemistry, party consistency, run autopsy, history and parties, and personal bests.","Open",()->InsightsScreen.open(m,0,null));
   m.group(i,"Run tracking","Run tracking","Store timestamps, names, deaths and supply counts locally.",record,()->{
    record=!record;if(!record){book.phase=0;book.pbUntil=0;}
   },()->{
@@ -53,7 +53,10 @@ final class RunHistory extends Screen {
    search.setResponder(s->{filter=s;page=0;populate();});addRenderableWidget(search);
    button(w-154,37,77,tier==0?"All tiers":RunBook.tiers[tier],()->{tier=(tier+1)%6;page=0;rebuildWidgets();});
    button(w-75,37,74,mode==1?(bestOnly?"Full teams":"Players"):(bestOnly?"Fastest":"Newest"),()->{bestOnly=!bestOnly;page=0;rebuildWidgets();});
-  }else if(selected!=null)button(0,37,115,"Copy party",()->minecraft.keyboardHandler.setClipboard(String.join(" ",selected.team())));
+  }else if(selected!=null){
+   button(0,37,115,"Copy party",()->minecraft.keyboardHandler.setClipboard(String.join(" ",selected.team())));
+   button(119,37,112,"Run autopsy",()->InsightsScreen.open(this,2,selected));
+  }
   int footer=limit*25+70;
   button(0,footer,64,"Previous",()->move(-1));button(w-64,footer,64,"Next",()->move(1));
   button(w/2-34,footer,68,detail()?"Back":"Close",this::onClose);

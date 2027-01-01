@@ -194,13 +194,13 @@ public final class KuudraActions {
   }
  }
  public static void progress(Component text){
-  if(KuudraHud.phase()!=1||(!Flag.CRATE.on&&!PearlRoutes.enabled()))return;
+  if(KuudraHud.phase()!=1||(!Flag.CRATE.on&&!PearlRoutes.enabled()&&!SafeSpots.tracking()))return;
   var match=PROGRESS.matcher(KuudraTiming.clean(text.getString()));
   if(match.find()){
    int percent=Integer.parseInt(match.group(1));
    if(Flag.CRATE.on)picking=percent<92;
    if(PearlRoutes.enabled())PearlRoutes.progress(percent);
-
+   SafeSpots.progress(percent);
   }
  }
  public static void cast(){

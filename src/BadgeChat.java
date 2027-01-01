@@ -12,8 +12,10 @@ abstract class BadgeChat {
   GuiMessage msg=(GuiMessage)(Object)this;
   var connection=Minecraft.getInstance().getConnection();
   if(connection==null||msg.source()==GuiMessageSource.SYSTEM_CLIENT)return text;
-  var info=connection.getPlayerInfo(DeveloperBadge.DEV);
-  if(info==null||!DeveloperBadge.sender(text.getString(),info.getProfile().name()))return text;
-  return DeveloperBadge.decorate(info.getProfile().id(),msg.content());
+  for(var id:DeveloperBadge.IDS){
+   var info=connection.getPlayerInfo(id);
+   if(info!=null&&DeveloperBadge.sender(text.getString(),info.getProfile().name()))return DeveloperBadge.decorate(id,msg.content());
+  }
+  return text;
  }
 }

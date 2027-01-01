@@ -43,7 +43,6 @@ final class Styles {
  }
  static void rows(Menu m){
   m.add(3,"Theme","Pick a palette. Custom colors are kept when switching presets.",names[theme],()->Prefs.theme=(theme+1)%names.length);
-  m.add(3,"Christmas","Pine, cranberry and warm gold",theme==4,()->Prefs.theme=theme==4?0:4);
   m.add(3,"Custom colors","Copy the current palette into Custom, then tune the colors below.","Copy & edit",()->{
    var t=current();Palette.ACCENT.rgb=t.accent();Palette.PAGE.rgb=t.page();Palette.SIDE.rgb=t.side();Palette.BAR.rgb=t.bar();Prefs.theme=CUSTOM;
   });

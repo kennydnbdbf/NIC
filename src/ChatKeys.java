@@ -5,9 +5,24 @@ import net.minecraft.client.Minecraft;
 
 /** Unbound by default. A key must be released in gameplay before it can fire. */
 public final class ChatKeys {
-    public static final int[] keys = new int[3];
-    public static final String[] messages = {"/stats", "", ""};
-    private static final int[] armed = new int[3];
+    public static final int MAX = 15;
+    public static int count = 1;
+    public static final int[] keys = new int[MAX];
+    public static final String[] messages = new String[MAX];
+    private static final int[] armed = new int[MAX];
+    static { java.util.Arrays.fill(messages, ""); messages[0] = "/stats"; }
+
+    static void loadSlots(java.util.Properties p) {
+        count = Alerts.number(p, "commands.count", 1, 1, MAX);
+        java.util.Arrays.fill(keys, 0);
+        java.util.Arrays.fill(armed, 0);
+        for (int i = 0; i < MAX; i++) {
+            String msg = p.getProperty("msg." + i, i == 0 ? "/stats" : "");
+            messages[i] = validText(msg) ? msg : "";
+            // Older configs always wrote three slots, including unused ones.
+            if (!messages[i].isBlank()) count = Math.max(count, i + 1);
+        }
+    }
 
     private ChatKeys() {}
 
@@ -24,7 +39,7 @@ public final class ChatKeys {
             && client.level != null && client.isWindowActive() && !client.isPaused()
             && client.gui.screen() == null && client.gui.overlay() == null;
         int selected = -1;
-        for (int i = 0; i < keys.length; i++) {
+        for (int i = 0; i < count; i++) {
             int key = keys[i];
             if (!playing || !Prefs.valid(key) || key == Prefs.menuKey || key == Prefs.espKey) {
                 armed[i] = 0;

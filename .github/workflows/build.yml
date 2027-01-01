@@ -38,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: NIC-${{ steps.compile.outputs.version }}-${{ github.run_number }}
-          path: ${{ steps.compile.outputs.jar }}
+          path: dist/*.jar
           if-no-files-found: error
           overwrite: true
           compression-level: 0
@@ -70,6 +70,6 @@ jobs:
             echo "main has changed. Run the release again on the latest commit." >&2
             exit 1
           fi
-          gh release create "$tag" "dist/$jar" --target "$GITHUB_SHA" --latest \
+          gh release create "$tag" "dist/$jar" "dist/NIC-Cosmetics-$VERSION.jar" --target "$GITHUB_SHA" --latest \
             --title "NIC $VERSION for Minecraft 26.3" \
-            --notes "Download $jar and replace your old NIC JAR. Requires Java 25+, Fabric Loader 0.20.1+ and Fabric API for Minecraft 26.3."
+            --notes "Download $jar and replace your old NIC JAR. Add NIC Cosmetics for wearables and loading screens. Requires Java 25+, Fabric Loader 0.20.1+ and Fabric API for Minecraft 26.3."

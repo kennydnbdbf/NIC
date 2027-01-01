@@ -9,6 +9,18 @@ public final class Client implements ClientModInitializer {
  public static boolean request,editor;
  public static long start=System.nanoTime();
  public void onInitializeClient(){
+
+  net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(m->{
+   Cosmetics.loginTick(m);
+   if(Cosmetics.shareRequested){
+    Cosmetics.shareRequested=false;
+    if(m.player!=null)Cosmetics.share.run();
+   }
+   if(Cosmetics.requested){
+    Cosmetics.requested=false;
+    if(m.player!=null)Cosmetics.shop.accept(null);
+   }
+  });
   var updateNotice=new UpdateNotice();updateNotice.register();
   nic.kuudra.Tracker.register();
   nic.kuudra.Waypoints.register();
@@ -20,12 +32,20 @@ public final class Client implements ClientModInitializer {
    Scout.tick(m);
    HeldClicks.tick(m);
   });
+  if(Cosmetics.hasAddon()){
+  net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.COMMAND.register(WarpArt::command);
+  net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register(WarpArt::message);
+  net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(WarpArt::tick);
+  HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("snowrainplus","warp_fade"),(g,t)->WarpArt.fade(Minecraft.getInstance(),g));
+  }
   Loot.register();
   Chests.register();Roster.register();LastHit.register();Combat.register();
   net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Pickup::tick);
   net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Alerts::tick);
   for(String alias:new String[]{"nic","snow"}) ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->dispatcher.register(
    ClientCommands.literal(alias).executes(ctx->{request=true;editor=false;return 1;})
+   .then(ClientCommands.literal("share").executes(c->{Cosmetics.shareRequested=true;return 1;}))
+   .then(ClientCommands.literal("shop").executes(c->{Cosmetics.requested=true;return 1;}))
    .then(ClientCommands.literal("resetchests").executes(c->ChestCounter.reset()))
    .then(ClientCommands.literal("hud").executes(ctx->{request=true;editor=true;return 1;}))));
   HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR,Identifier.fromNamespaceAndPath("snowrainplus","pearl_routes"),(g,t)->{

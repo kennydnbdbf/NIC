@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"nic_cosmetics","name":"NIC Cosmetics","version":"2.2.0+mc26.3","environment":"client","entrypoints":{"client":["snowrain.ui.CosmeticAddon"]},"depends":{"snowrainplus":"2.2.0","minecraft":"26.3","java":">=25"}}

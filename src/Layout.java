@@ -9,10 +9,10 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public final class Layout extends Screen {
-    private static final String[] IDS = {"hud.fps", "hud.coords", "hud.timer","hud.ping","hud.tps"};
-    private static final String[] labels = {"0 fps", "0 / 0 / 0", "0:00","Ping --","TPS --"};
-    private static final int[] widths = {52,80,46,54,64};
-    private static final double[] xs = {-1,-1,-1,-1,-1}, ys = {-1,-1,-1,-1,-1};
+    private static final String[] IDS = {"hud.fps", "hud.coords", "hud.timer","hud.tps"};
+    private static final String[] labels = {"0 fps", "0 / 0 / 0", "0:00","TPS --"};
+    private static final int[] widths = {52,80,46,64};
+    private static final double[] xs = {-1,-1,-1,-1}, ys = {-1,-1,-1,-1};
     private static final int H = 18;
     private static long next;
     private static int lastTheme=-1;
@@ -67,7 +67,7 @@ public final class Layout extends Screen {
     }
 
     private static boolean active(int i) {
-        return Prefs.hud && (i==0 ? Prefs.fps : i==1 ? Prefs.coords : i==2 ? Prefs.timer : i==3 ? Prefs.ping : Prefs.tps);
+        return Prefs.hud && (i==0 ? Prefs.fps : i==1 ? Prefs.coords : i==2 ? Prefs.timer : Prefs.tps);
     }
 
     private static void refresh(Minecraft m) {
@@ -75,7 +75,7 @@ public final class Layout extends Screen {
         if (lastTheme==Prefs.theme && next != 0 && now < next) return;
         lastTheme=Prefs.theme;
         next = now + 100_000_000L;
-        labels[3]=Metrics.ping(m,now);labels[4]=Metrics.tps(m,now);
+        labels[3]=Metrics.tps(m,now);
         labels[0]=m.getFps()+" fps";
         if (m.player!=null) {
             var p=m.player.blockPosition();
@@ -117,9 +117,6 @@ public final class Layout extends Screen {
             g.fill(x+11,y+11,x+13,y+12,gold);
             g.fill(x+5,y+12,x+6,y+13,gold);
         }else if(i==3){
-            for(int j=0;j<4;j++)g.fill(x+3+3*j,y+11-3*j,x+5+3*j,y+15,j==3?gold:snow);
-            g.fill(x+3,y+15,x+14,y+16,green);
-        }else if(i==4){
             g.fill(x+4,y+6,x+15,y+13,green);g.fill(x+6,y+4,x+13,y+15,green);
             g.fill(x+7,y+2,x+12,y+4,gold);
             g.fill(x+9,y+6,x+10,y+10,snow);g.fill(x+9,y+9,x+13,y+10,snow);
@@ -153,7 +150,7 @@ public final class Layout extends Screen {
 
     public static void draw(Minecraft m,GuiGraphicsExtractor g) {
         if (!Prefs.hud || m.player==null || m.gui.screen()!=null ||
-            !(Prefs.fps||Prefs.coords||Prefs.timer||Prefs.ping||Prefs.tps)) return;
+            !(Prefs.fps||Prefs.coords||Prefs.timer||Prefs.tps)) return;
         refresh(m);
         for (int i=0;i<IDS.length;i++) if (active(i)) widget(m,g,i,false);
     }
@@ -273,6 +270,10 @@ public final class Layout extends Screen {
         if(editable()&&over==2)hint="Reset "+panels()[selected].label;
         if(over==4)hint="Move toolbar";
         if(over==5)hint="Select next panel, even when overlapped";
+        if(canSize()&&dragging<0&&over<0){
+            String target=editable()?panels()[selected].label:"Roster";
+            hint=sizeInput.isEmpty()?target+"  /  Type scale % or scroll":target+"  "+sizeInput+"_%  /  "+(editable()?50:25)+"-400  /  Enter saves";
+        }
         int ty=toolsTop?top+24:top-13;
         g.fill(width/2-font.width(hint)/2-4,ty-2,width/2+font.width(hint)/2+4,ty+10,Styles.current().page());
         g.centeredText(font,hint,width/2,ty,Styles.current().text());
@@ -284,7 +285,34 @@ public final class Layout extends Screen {
         }
     }
 
+    String sizeInput="";
+    boolean canSize(){return editable()||page==ROSTER;}
+    @Override public boolean charTyped(net.minecraft.client.input.CharacterEvent e){
+        if(canSize()&&dragging<0&&e.codepoint()>='0'&&e.codepoint()<='9'){
+            if(sizeInput.length()<4)sizeInput+=(char)e.codepoint();
+            return true;
+        }
+        return super.charTyped(e);
+    }
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent e){
+        if(sizeInput.isEmpty())return super.keyPressed(e);
+        int k=e.key();
+        if(k==InputConstants.KEY_ESCAPE)sizeInput="";
+        else if(k==InputConstants.KEY_BACKSPACE)sizeInput=sizeInput.substring(0,sizeInput.length()-1);
+        else if(k==InputConstants.KEY_RETURN||k==InputConstants.KEY_NUMPADENTER){
+            int n=Integer.parseInt(sizeInput);
+            if(n>400||n<(editable()?50:25))return true;
+            if(editable()){
+                var panel=panels()[selected];var old=panel.preview(width,height);
+                panel.percent=n;panel.move(width,height,old.x(),old.y(),panel.preview(width,height));
+                Prefs.save();
+            }else{Roster.cfg.scale=n/100f;Roster.dirty=true;Roster.save();}
+            sizeInput="";
+        }
+        return true;
+    }
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice) {
+        sizeInput="";
         if(e.button()!=InputConstants.MOUSE_BUTTON_LEFT) return false;
         int b=button(e.x(),e.y());
         if(b==0)changePage((page+1)%pages.length);
@@ -336,7 +364,7 @@ public final class Layout extends Screen {
 
     @Override public boolean mouseReleased(MouseButtonEvent e) {if(dragging>=0){Prefs.save();Roster.save();}dragging=-1;return true;}
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
-        if(dragging>=0)return false;
+        if(dragging>=0||!sizeInput.isEmpty())return false;
         if(editable()){
             int hit=ravenHit(x,y);
             if(hit<0||button(x,y)>=0)return false;

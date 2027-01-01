@@ -26,7 +26,7 @@ final class KuudraStats {
   return s!=null&&nic.kuudra.Party.HOST.matcher(s.ip).matches()&&m.player!=null&&m.level!=null;
  }
  static void load(Properties p){
-  ChestCounter.load(p);
+  ChestCounter.load(p);KuudraProfit.load(p);
   pbSound=Boolean.parseBoolean(p.getProperty("stats.pbSound","false"));
   record=Boolean.parseBoolean(p.getProperty("stats.record","true"));
   rateSplits=Boolean.parseBoolean(p.getProperty("stats.rateSplits","false"));
@@ -34,7 +34,7 @@ final class KuudraStats {
   supply=Boolean.parseBoolean(p.getProperty("stats.supply","true"));
  }
  static void save(Properties p){
-  ChestCounter.save(p);
+  ChestCounter.save(p);KuudraProfit.save(p);
   p.setProperty("stats.rateSplits",""+rateSplits);
   p.setProperty("stats.pbSound",""+pbSound);
   p.setProperty("stats.record",""+record);p.setProperty("stats.splits",""+splits);
@@ -44,16 +44,16 @@ final class KuudraStats {
   ClientPlayConnectionEvents.DISCONNECT.register((h,m)->leave());
   ClientTickEvents.END_CLIENT_TICK.register(KuudraStats::tick);
  }
- static void leave(){ChestCounter.leave();book.end("Left",now());book.tier=0;book.awaiting=false;here=false;}
+ static void leave(){ChestCounter.leave();KuudraProfit.leave();book.end("Left",now());book.tier=0;book.awaiting=false;here=false;}
  static void account(Minecraft m){
   String key=m.player.getUUID().toString();
   if(key.equals(account))return;
-  leave();account=key;ChestCounter.account(Path.of("config","necroniscool","kuudra",key));book=new RunBook(Path.of("config","necroniscool","kuudra",key));
+  leave();account=key;ChestCounter.account(Path.of("config","necroniscool","kuudra",key));KuudraProfit.account(Path.of("config","necroniscool","kuudra",key));book=new RunBook(Path.of("config","necroniscool","kuudra",key));
  }
  static void tick(Minecraft m){
   if(!server(m))return;
   account(m);
-  ChestCounter.tick(m,now());
+  ChestCounter.tick(m,now());KuudraProfit.tick(m,now());
   if((book.phase==5||book.phase==6)&&m.player.getY()<10)book.advance(7,now());
   if(m.player.tickCount%10!=0)return;
   here=Waypoints.inHollow(m);
@@ -79,7 +79,8 @@ final class KuudraStats {
   account(m);
   for(String part:raw.replace("\\n","\n").split("\\R",-1)){
    String line=KuudraTiming.clean(part);
-   ChestCounter.message(m,line,now());
+   ChestCounter.message(m,line,now());KuudraProfit.message(line,now());
+   MatchRewards.KUUDRA.message(m.level,line,m.getUser().getName(),System.currentTimeMillis());
    if(!record)continue;
    int before=book.delivered;long start=book.start;
    long previous=book.pbUntil;
@@ -103,7 +104,7 @@ final class KuudraStats {
  }
  static String sec(long n){return n<=0?"—":String.format(Locale.ROOT,"%.2fs",n/1000d);}
  static void draw(Minecraft m,GuiGraphicsExtractor g){
-  ChestCounter.draw(m,g,false);
+  ChestCounter.draw(m,g,false);KuudraProfit.draw(m,g,false);
   if(!record||m.player==null||m.gui.screen()!=null||!here)return;
   if(splits&&(book.phase>0||book.pbUntil>now()))panel(g,RavenWidget.SPLITS,false);
   if(supply&&(book.phase>0||book.lastEnd>0&&now()-book.lastEnd<5000))panel(g,RavenWidget.SUPPLIES,false);

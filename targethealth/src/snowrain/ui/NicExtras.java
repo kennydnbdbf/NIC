@@ -282,7 +282,7 @@ public static boolean capture(Menu m, int key) {
     if (!clear && !Prefs.valid(key)) { m.notice = "That key can't be used"; return true; }
     boolean ours = key == Extras.killKey && m.listening != KILL_KEY || key == Extras.clickerKey && m.listening != CLICK_KEY
             || key == Extras.mapKey && m.listening != MAP_KEY;
-    if (!clear && (ours || key == Prefs.menuKey || key == Prefs.espKey || key == Prefs.rosterKey || key == Prefs.rosterMenu || key == Zoom.key)) {
+    if (!clear && (ours || java.util.Arrays.stream(ChatKeys.keys).anyMatch(code -> code == key) || key == Prefs.menuKey || key == Prefs.espKey || key == Prefs.rosterKey || key == Prefs.rosterMenu || key == Zoom.key)) {
         m.notice = "Already used by NIC";
         return true;
     }

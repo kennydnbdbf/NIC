@@ -50,7 +50,7 @@ def pack(files):
 def verify(files):
     meta = json.loads(files["fabric.mod.json"])
     classes = [c for group in meta["entrypoints"].values() for c in group]
-    for config in meta["mixins"]:
+    for config in meta.get("mixins", []):
         mix = json.loads(files[config])
         for group in ("mixins", "client"):
             classes.extend(mix["package"] + "." + c for c in mix.get(group, []))
@@ -122,6 +122,24 @@ if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
 out = Path("dist")
 out.mkdir(exist_ok=True)
 jar = out / f"NECRONISCOOL-{version}.jar"
+addon_meta = json.loads(Path("ci/cosmetics.json").read_bytes())
+addon_meta["version"] = json.loads(outer["fabric.mod.json"])["version"]
+addon_meta["depends"]["snowrainplus"] = version
+addon = {"fabric.mod.json": json.dumps(addon_meta).encode()}
+cosmetic_classes = {"snowrain/ui/" + cls for cls in (
+    "LocalCape", "Wearables", "CosmeticAddon", "CosmeticScreen", "OutfitSync",
+    "KuudraArt", "MoreArt", "BundleArt", "CollectionsArt", "BackSet",
+    "HeadwearSet", "ForestPets", "Mascots")}
+for name in list(outer):
+    if (name.startswith("assets/snowrainplus/loading/") or
+            name == "assets/snowrainplus/wearable.png" or
+            name.split("$")[0].removesuffix(".class") in cosmetic_classes):
+        addon[name] = outer.pop(name)
+verify(outer)
+verify(addon)
+addon_jar = out / f"NIC-Cosmetics-{version}.jar"
+addon_jar.write_bytes(pack(addon))
+print(addon_jar, hashlib.sha256(addon_jar.read_bytes()).hexdigest())
 jar.write_bytes(pack(outer))
 print(jar, hashlib.sha256(jar.read_bytes()).hexdigest())
 if "GITHUB_OUTPUT" in os.environ:

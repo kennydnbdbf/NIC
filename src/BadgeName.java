@@ -10,7 +10,7 @@ import snowrain.ui.DeveloperBadge;
 abstract class BadgeName {
  @Inject(method="getNameTag",at=@At("RETURN"),cancellable=true)
  private void nicDeveloper(Entity e,CallbackInfoReturnable<Component> ci){
-  if(e instanceof Player && DeveloperBadge.DEV.equals(e.getUUID()))
+  if(e instanceof Player && DeveloperBadge.IDS.contains(e.getUUID()))
    ci.setReturnValue(DeveloperBadge.decorate(e.getUUID(),ci.getReturnValue()));
  }
 }

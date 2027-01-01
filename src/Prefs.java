@@ -10,7 +10,7 @@ public final class Prefs {
  static int binding(Properties p,String id){
   try{int k=Integer.parseInt(p.getProperty(id,"0"));return valid(k)?k:0;}catch(NumberFormatException e){return 0;}
  }
- static boolean ping=true,tps=true,hud=true,fps=true,coords=false,timer=true,right=false,dead=true,alive=true;
+ static boolean tps=true,hud=true,fps=true,coords=false,timer=true,right=false,dead=true,alive=true;
  static int accent(){return Styles.current().accent();}
  static final java.util.regex.Pattern CORPSE=java.util.regex.Pattern.compile("(?i)\\bcorpse\\b");
  public static boolean corpseName(String s){return CORPSE.matcher(s).find();}
@@ -22,7 +22,7 @@ public final class Prefs {
  static boolean off(Properties p,String key){return "0".equals(p.getProperty(key));}
  public static boolean poisonGfs,twilight,poisonT5;
  public static int poisonTarget=64;
- public static boolean pearls,pearlTimer;
+ public static boolean pearls,pearlTimer,warpArt=true,kuudraScare=true;
  public static int pearlThreshold=8,pearlDelay=5;
  static int fluxVolume=55;
  static final Path file=Path.of("config","necroniscool.properties");
@@ -66,11 +66,13 @@ public final class Prefs {
    poisonT5=Boolean.parseBoolean(p.getProperty("kuudra.poisonT5","false"));
    poisonTarget=Alerts.number(p,"kuudra.poisonTarget",64,1,64);
    pearls=Boolean.parseBoolean(p.getProperty("kuudra.pearls","false"));
+   kuudraScare=Boolean.parseBoolean(p.getProperty("kuudra.scare","true"));
+   warpArt=Boolean.parseBoolean(p.getProperty("skyblock.loadingScreens","true"));
    pearlTimer=Boolean.parseBoolean(p.getProperty("kuudra.pearlTimer","false"));
    pearlThreshold=Alerts.number(p,"kuudra.pearlThreshold",8,0,15);
    pearlDelay=Alerts.number(p,"kuudra.pearlDelay",5,1,60);
    nic.kuudra.Tracker.party=Boolean.parseBoolean(p.getProperty("kuudra.party","true"));
-   ping=Boolean.parseBoolean(p.getProperty("ping","true"));tps=Boolean.parseBoolean(p.getProperty("tps","true"));
+   tps=Boolean.parseBoolean(p.getProperty("tps","true"));
    Alerts.load(p);
    for(var color:Palette.values())color.load(p);
    Loot.cps=Alerts.number(p,"loot.cps",8,1,20);
@@ -82,9 +84,8 @@ public final class Prefs {
    Loot.materialTier=Tier.setting(p.getProperty("loot.materialTier","RARE"));
    Scout.load(p);HeldClicks.load(p);KuudraHud.load(p);KuudraActions.load(p);
    Layout.load(p);
-   for(int i=0;i<3;i++){
-    String msg=p.getProperty("msg."+i,ChatKeys.messages[i]);
-    ChatKeys.messages[i]=ChatKeys.validText(msg)?msg:"";
+   ChatKeys.loadSlots(p);
+   for(int i=0;i<ChatKeys.count;i++){
     int key=binding(p,"bind."+i);
     if(key==menuKey||key==espKey||ChatKeys.messages[i].isBlank())key=0;
     for(int j=0;j<i;j++)if(key==ChatKeys.keys[j])key=0;
@@ -95,11 +96,14 @@ public final class Prefs {
    for(int k:ChatKeys.keys)if(Zoom.key==k)Zoom.key=0;
    rosterKey=p.containsKey("roster.key")?binding(p,"roster.key"):com.mojang.blaze3d.platform.InputConstants.KEY_H;
    rosterMenu=binding(p,"roster.menu");
-   for(int k:new int[]{menuKey,espKey,Zoom.key,ChatKeys.keys[0],ChatKeys.keys[1],ChatKeys.keys[2]}){
+   for(int k:new int[]{menuKey,espKey,Zoom.key}){
+    if(k==rosterKey)rosterKey=0;if(k==rosterMenu)rosterMenu=0;
+   }
+   for(int k:ChatKeys.keys){
     if(k==rosterKey)rosterKey=0;if(k==rosterMenu)rosterMenu=0;
    }
    if(rosterKey==rosterMenu)rosterMenu=0;
-   Zoom.base=switch(p.getProperty("zoom.base","4")){case "2"->2;case "8"->8;case "16"->16;default->4;};
+   Zoom.base=Alerts.number(p,"zoom.base",4,2,16);
    Zoom.smooth=Boolean.parseBoolean(p.getProperty("zoom.smooth","true"));
    Zoom.scroll=Boolean.parseBoolean(p.getProperty("zoom.scroll","true"));
    Zoom.slow=Boolean.parseBoolean(p.getProperty("zoom.slow","true"));
@@ -127,7 +131,8 @@ public final class Prefs {
    p.setProperty("coords",""+coords);p.setProperty("align",""+align);
    p.setProperty("alive",""+alive);p.setProperty("dead",""+dead);
    p.setProperty("allies",""+allies);p.setProperty("invisible",""+invisible);
-   for(int i=0;i<3;i++){p.setProperty("msg."+i,ChatKeys.messages[i]);p.setProperty("bind."+i,""+ChatKeys.keys[i]);}
+   p.setProperty("commands.count",""+ChatKeys.count);
+   for(int i=0;i<ChatKeys.count;i++){p.setProperty("msg."+i,ChatKeys.messages[i]);p.setProperty("bind."+i,""+ChatKeys.keys[i]);}
    p.setProperty("playerESP",""+enabled);p.setProperty("chestESP",""+Chests.enabled);
    Combat.save(p);Handling.save(p);p.setProperty("flux.volume",""+fluxVolume);
    p.setProperty("target.damage",""+LastHit.enabled);
@@ -138,11 +143,13 @@ public final class Prefs {
    p.setProperty("kuudra.twilight",""+twilight);
    p.setProperty("kuudra.poisonT5",""+poisonT5);
    p.setProperty("kuudra.poisonTarget",""+poisonTarget);
+   p.setProperty("kuudra.scare",""+kuudraScare);
+   p.setProperty("skyblock.loadingScreens",""+warpArt);
    p.setProperty("kuudra.pearlTimer",""+pearlTimer);
    p.setProperty("kuudra.pearlThreshold",""+pearlThreshold);
    p.setProperty("kuudra.pearlDelay",""+pearlDelay);
    p.setProperty("kuudra.party",""+nic.kuudra.Tracker.party);
-   p.setProperty("ping",""+ping);p.setProperty("tps",""+tps);
+   p.setProperty("tps",""+tps);
    p.setProperty("zoom.key",""+Zoom.key);p.setProperty("zoom.base",""+Zoom.base);
    p.setProperty("zoom.smooth",""+Zoom.smooth);p.setProperty("zoom.scroll",""+Zoom.scroll);
    p.setProperty("chat.copy",""+copyChat);p.setProperty("chat.feedback",""+copyFeedback);

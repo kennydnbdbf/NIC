@@ -147,7 +147,7 @@ public class HudConfig {
         if(!Float.isFinite(scale))scale=d.scale;
         if(!Double.isFinite(posX))posX=d.posX;
         if(!Double.isFinite(posY))posY=d.posY;
-        scale = Math.clamp(scale, 0.25f, 3f);
+        scale = Math.clamp(scale, 0.25f, 4f);
         nearbyRange=128;
         refreshTicks=Math.clamp(refreshTicks,2,20);
         var slots=new java.util.LinkedHashSet<String>();

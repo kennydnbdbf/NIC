@@ -4,24 +4,18 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
-import static net.minecraft.world.level.block.Blocks.*;
+import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.At;
+import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import snowrain.ui.KuudraHud;
+import snowrain.ui.CancelInteractRule;
 
-@Mixin(MultiPlayerGameMode.class)
+@Mixin(Minecraft.class)
 abstract class CancelInteract {
- @Inject(method="useItemOn",at=@At("HEAD"),cancellable=true)
- private void nicPassBlock(LocalPlayer player,InteractionHand hand,BlockHitResult hit,CallbackInfoReturnable<InteractionResult> ci){
-  if(!KuudraHud.cancelInteract()||player==null)return;
-  String name=player.getMainHandItem().getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
-  if(!name.contains("ender")&&!name.contains("rancher"))return;
-  var b=player.level().getBlockState(hit.getBlockPos()).getBlock();
-  if(b==COBBLESTONE_WALL||b==OAK_FENCE||b==DARK_OAK_FENCE||b==ACACIA_FENCE||
-     b==BIRCH_FENCE||b==JUNGLE_FENCE||b==NETHER_BRICK_FENCE||b==SPRUCE_FENCE||
-     b==ACACIA_FENCE_GATE||b==DARK_OAK_FENCE_GATE||b==OAK_FENCE_GATE||
-     b==JUNGLE_FENCE_GATE||b==SPRUCE_FENCE_GATE||b==HOPPER)return;
-  ci.setReturnValue(InteractionResult.PASS);
+ @WrapOperation(method="startUseItem",at=@At(value="INVOKE",target="Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;useItemOn(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
+ private InteractionResult nicPassBlock(MultiPlayerGameMode game,LocalPlayer player,InteractionHand hand,BlockHitResult hit,Operation<InteractionResult> original){
+  if(player!=null&&KuudraHud.cancelInteract()&&CancelInteractRule.matches(player.getMainHandItem().getHoverName().getString(),player.level().getBlockState(hit.getBlockPos()).getBlock()))return InteractionResult.PASS;
+  return original.call(game,player,hand,hit);
  }
 }

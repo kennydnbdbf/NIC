@@ -721,11 +721,11 @@ final class SceneB {
         h.rect(143, 605, 6, 6, 0xFFC9D2D8);
         for (int i = 0; i < 10; i++) heart(97 + i * 16, 580, i < 8);
 
-        String[] titles = {"Frame rate", "Coordinates", "Session timer", "Ping", "Server TPS"}, ids = {"fps", "coords", "timer", "ping", "tps"};
+        String[] titles = {"Frame rate", "Coordinates", "Session timer", "Server TPS"}, ids = {"fps", "coords", "timer", "tps"};
         long t = 760;
         try { t = Math.max(0, (System.nanoTime() - Client.start) / 1_000_000_000L); } catch (LinkageError e) { } // sample time
-        String[] values = {"144 fps", "-112 / 71 / 304", t / 60 + ":" + (t % 60 < 10 ? "0" : "") + t % 60, "Ping 38 ms", "TPS 20.0"};
-        boolean[] on = {Prefs.fps, Prefs.coords, Prefs.timer, Prefs.ping, Prefs.tps};
+        String[] values = {"144 fps", "-112 / 71 / 304", t / 60 + ":" + (t % 60 < 10 ? "0" : "") + t % 60, "TPS 20.0"};
+        boolean[] on = {Prefs.fps, Prefs.coords, Prefs.timer, Prefs.tps};
         int[] back = {0xEC211128, 0xEC0B2233, 0xEC191535, 0xEC0A2925, 0xF008241E}, ink = {0xFFFFEFFA, 0xFFE6FAFF, 0xFFF0ECFF, 0xFFE2FFF4, 0xFFFFF5DC};
         int theme = Math.floorMod(Prefs.theme, 5);
         Properties places = new Properties();
@@ -735,7 +735,7 @@ final class SceneB {
             for (int y = 0; y < 672; y += 16) h.rect(0, y, 480, 1, 0x1EFFFFFF);
         }
         boolean master = Prefs.hud && Extras.graphics;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < values.length; i++) {
             boolean xmas = theme == 4;
             double w = Hd.width(values[i], 16, false) + (xmas ? 50 : 26), hh = 32;
             double px = Double.parseDouble(places.getProperty("hud." + ids[i] + ".x")), py = Double.parseDouble(places.getProperty("hud." + ids[i] + ".y"));
@@ -974,7 +974,7 @@ final class SceneB {
                 if (r != 1) path(2, t.onAccent(), x + 402.5, ry + 6.5, x + 405.5, ry + 9.5, x + 410.5, ry + 3.5);
             }
             h.frame(on ? x - 6 : x, on ? y - 6 : y, on ? 444 : 432, on ? 130 : 118, on ? 3 : 1, on ? t.accent() : t.line());
-            hot.add(i == 4 ? "Christmas" : "Theme", x, y, 432, 118);
+            hot.add("Theme", x, y, 432, 118);
         }
     }
 
@@ -1304,7 +1304,7 @@ final class SceneB {
         int[] codes = {Prefs.menuKey, Extras.mapKey, Prefs.espKey, Prefs.rosterKey, Prefs.rosterMenu, Extras.clickerKey, Extras.killKey, Zoom.key, 0};
         Map<Integer, String> used = new HashMap<>();
         for (int i = 0; i < 8; i++) if (codes[i] != 0) used.put(codes[i], titles[i]);
-        for (int i = 0; i < 3; i++) if (ChatKeys.keys[i] != 0) used.put(ChatKeys.keys[i], "Shortcut " + (i + 1));
+        for (int i = 0; i < ChatKeys.count; i++) if (ChatKeys.keys[i] != 0) used.put(ChatKeys.keys[i], "Keybind " + (i + 1));
         for (var e : CAPS.entrySet()) if (e.getValue().equalsIgnoreCase(kast)) used.put(e.getKey(), titles[8]);
 
         h.rect(0, 0, 480, 672, BG);
@@ -1334,15 +1334,15 @@ final class SceneB {
             hot.add(titles[i], x, y, 142, 60);
         }
         h.text("Messages", 20, 420, 15, true, 0xFFD5DBE0);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < Math.min(3, ChatKeys.count); i++) {
             double y = 446 + i * 70;
             String k = key(ChatKeys.keys[i]), m = ChatKeys.messages[i];
             cap(20, y, 76, 58, !k.isEmpty(), k.isEmpty() ? "No key" : Hd.fit(k, 66, 17, true), k.isEmpty() ? 14 : 17);
             box(104, y, 356, 58, 0xFF14191E, m.isBlank() ? 0xFF2A3138 : 0xFF4A545D);
             h.text("Message " + (i + 1), 117, y + 9, 13, false, DIM);
             h.text(m.isBlank() ? "Empty" : Hd.fit(m, 330, 16, false), 117, y + 29, 16, false, m.isBlank() ? 0xFF7F8991 : WHITE);
-            hot.add("Shortcut " + (i + 1), 20, y, 76, 58);
-            hot.add("Message " + (i + 1), 104, y, 356, 58);
+            hot.add("Keybind " + (i + 1), 20, y, 76, 58);
+            hot.add("Command or message " + (i + 1), 104, y, 356, 58);
         }
     }
 

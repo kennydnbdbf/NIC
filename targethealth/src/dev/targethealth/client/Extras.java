@@ -41,7 +41,7 @@ public static int autoAddDelay = 50; // milliseconds between two items
 public static boolean keepKnight = false, keepSorcerer = false, keepShaman = false, keepAnyClass = true, keepReforged = true;
 public static boolean potionReminder = true;
 // One switch for each thing NIC draws. graphics hides all of them at once.
-public static boolean graphics = true, previews = true;
+public static boolean graphics = true, previews = false;
 public static boolean gearItems = true, gearClass = true, gearColor = true, hpBar = true, hpText = true;
 public static boolean mobOutline = true, bossOutline = true;
 public static boolean mapZone = true, mapTeammates = true, mapPortals = true, mapDeaths = true, routeMarkers = true, routeLine = true;
