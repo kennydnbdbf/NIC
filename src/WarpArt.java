@@ -18,6 +18,7 @@ public final class WarpArt {
  private static final Identifier TEXTURE=Identifier.fromNamespaceAndPath("snowrainplus","warp_art");
  private static final Identifier TIP=Identifier.fromNamespaceAndPath("snowrainplus","warp_tip");
  private static final String[][] tips={
+  {"Trophy fishing is not worth the mp...", "unless you're Ichrxs."},
   {"Passwords are like toothbrushes, don't share 'em!", "NIC personnel will never ask you for your password."},
   {"If you get nervous and frontbone, don't worry.", "There's always next run."},
   {"Unbind your drop key unless you use", "the Wishing Well rend technique."},

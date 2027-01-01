@@ -7,10 +7,11 @@ import net.minecraft.resources.Identifier;
 
 public final class DeveloperBadge {
  public static final UUID DEV=UUID.fromString("e74490ab-3bd0-4e3b-8486-233f1bf18ae5");
+ static final UUID CHILIJUNK=UUID.fromString("52e5b34f-822e-4254-9a92-5c1f7b59f29d");
  public static final java.util.List<UUID> IDS=java.util.List.of(DEV,
   UUID.fromString("6c962687-e505-4ade-8825-2cf84de4a0b3"),
   UUID.fromString("fffb8c8c-7e0d-47d0-a55e-9d021332525c"),
-  UUID.fromString("7ab7e0da-2395-4836-9b92-2857f755f412"));
+  UUID.fromString("7ab7e0da-2395-4836-9b92-2857f755f412"),CHILIJUNK);
  private static final Pattern SENDER=Pattern.compile("^(?:(?:Party|Guild|Officer|Co-op|All|Team) > |From )?<?(?:\\[[^\\]\\r\\n:<>]{1,24}\\] ){0,5}([A-Za-z0-9_]{1,16})(?: \\[[^\\]\\r\\n:<>]{1,16}\\])?(?:>|:)(?: |$)");
  // SkyBlock can render the player list with synthetic profiles.
  private static final Pattern FORMAT=Pattern.compile("§.|\\p{Cf}");
@@ -56,7 +57,7 @@ public final class DeveloperBadge {
   if(original==null||id==null||!IDS.contains(id))return original;
   if(!DEV.equals(id)){
    boolean dune=id.equals(IDS.get(3));
-   String value=dune?"[C.O.O.N.]":"[Jagle OG]";
+   String value=CHILIJUNK.equals(id)?"[BABY]":dune?"[C.O.O.N.]":"[Jagle OG]";
    if(original.getString().contains(value))return original;
    var label=Component.literal(value).withColor(dune?0xffcc66:0x55eaff);
    if(dune)label.withStyle(s->s.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal("Could Often Not"))));

@@ -71,6 +71,8 @@ public final class Cosmetics {
  // Shop access is independent of name badges and never changes the saved balance.
  private static final Set<UUID> FULL_SHOP=Set.of(
   DeveloperBadge.DEV,
+  DeveloperBadge.CHILIJUNK,
+  UUID.fromString("7a72ab4c-18d8-45d9-a2ea-e53ec7f7b223"), // Atomic_Olivia
   UUID.fromString("6c962687-e505-4ade-8825-2cf84de4a0b3"), // jagling
   UUID.fromString("fffb8c8c-7e0d-47d0-a55e-9d021332525c"), // jigling
   UUID.fromString("b315d0f6-fd28-4d3d-a5c3-f676741daea8"), // KeeKraft

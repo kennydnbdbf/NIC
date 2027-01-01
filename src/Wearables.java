@@ -61,7 +61,11 @@ public final class Wearables extends RenderLayer<AvatarRenderState,PlayerModel> 
    pose.scale(1/16f,1/16f,1/16f);
    float wave=(float)Math.sin(t*.12);
    if(slot==0){
-    pose.translate(0,state.headEquipment.isEmpty()?-8.55f:-9.25f,0);
+    // Keep floating halos and face-aligned accessories at their original offsets.
+    boolean fitted=id!=3&&id!=39&&id!=20&&id!=51&&id!=63;
+    float top=state.headEquipment.isEmpty()?-8.55f:-9.25f;
+    pose.translate(0,fitted?top+.45f:top,0);
+    if(fitted)pose.scale(1f,.78f,1f);
     if(id==39)pose.rotate(Axis.YP.rotation(t*.018f));
     if(id==3){
      pose.translate(0,-2.5f+.4f*wave,0);
